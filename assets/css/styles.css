@@ -233,13 +233,11 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
   font: 400 1.75rem/1.25 var(--font-display); margin-top: var(--s1);
   overflow-wrap: break-word;
 }
-/* The organizer's note, styled like a pull quote */
-.event-note {
-  margin: var(--s8) 0 0; padding-left: var(--s3);
-  border-left: 2px solid var(--cranberry-600);
+/* The organizer's note, as the description under "The details" */
+.block-head .event-note {
+  margin-top: var(--s3); max-width: 40ch;
   font-size: var(--body-l); line-height: 1.5; white-space: pre-wrap;
 }
-.block-head + .event-note { margin-top: 0; }
 
 /* Waiting page: the count and the details share one cream band.
    Stacked on phones, side by side on wider screens. */

@@ -37,9 +37,10 @@
   /** Event details (heading, budget, note) without a wrapper. Returns '' if nothing is set. */
   function eventInnerHTML(ev) {
     if (!ev || (!ev.budget && !ev.note)) return '';
-    return '<div class="block-head"><h2>The details</h2></div>' +
-      (ev.budget ? '<div class="fact"><div class="kicker">Budget</div><div class="value">' + esc(ev.budget) + '</div></div>' : '') +
-      (ev.note ? '<blockquote class="event-note">' + esc(ev.note) + '</blockquote>' : '');
+    // The organizer's note reads as the section's description; the budget sits below it.
+    return '<div class="block-head"><h2>The details</h2>' +
+        (ev.note ? '<p class="event-note">' + esc(ev.note) + '</p>' : '') + '</div>' +
+      (ev.budget ? '<div class="fact"><div class="kicker">Budget</div><div class="value">' + esc(ev.budget) + '</div></div>' : '');
   }
 
   /** Event details as their own cream band. */
