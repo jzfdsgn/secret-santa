@@ -147,6 +147,10 @@ Field labels are draft wording that we'll tune with the style guide.
 
 **Type scale** (fluid between phone and desktop): Display XL 44–80 (page headline) · Display L 40–64 (match name) · Display M 30–44 (section titles) · Display S 22 · Display XS 16 (labels, buttons) · Body L 18 · Body 16 · Small 14 · Caption 12 caps.
 
+**Text size and accessibility:** type sizes are in rem, so they follow the browser's text-size setting. Big display sizes are also capped by screen width so long words never run off a phone, and layout breakpoints are in em so larger text switches to the stacked layout sooner. Long placeholder hints truncate with "…" instead of wrapping. Checked at 100%, 150% and 200% text on a 375px-wide phone with no sideways scrolling.
+
+**After the draw:** the header is hidden. The first reveal is a full screen of green with the scratch card; afterward the green band shows the match's name, followed by the other sections.
+
 **Shape and space:** 4px spacing base, sections 48px apart. Inputs are underlined, not boxed. Buttons are pills with a 2px midnight outline and an offset "sticker" shadow that presses in when tapped. The header sticker, test-mode flag and scratch card are slightly tilted.
 
 ## 8. Privacy and security summary

@@ -80,6 +80,8 @@
 
   function render() {
     UI.setProgress(view.progress.submitted, view.progress.total);
+    // Once names are drawn the header steps aside: the green reveal takes the whole screen.
+    document.body.classList.toggle('no-sky', !!token && !editing && view.stage === 'matched');
     if (!token || editing) return renderForm();
     if (view.stage === 'waiting') return renderWaiting();
     return renderMatched();
@@ -91,8 +93,9 @@
     var isEdit = !!token;
     var values = view.me || {};
     if (isEdit) setHeader('Update your list', 'Your Secret Santa always sees your latest answers.');
-    else if (view.drawn) setHeader('Save your Santa from socks', 'Names were already drawn, but there’s still room. Fill this out and the organizer will squeeze you in.');
-    else setHeader('Save your Santa from socks', 'A few quick answers stand between you and another mystery candle. Takes about five minutes.');
+    // After the draw, a late joiner still needs to know where they stand.
+    else if (view.drawn) setHeader('Secret Santa is about to go down', 'Names were already drawn, but there’s still room. Fill this out and the organizer will squeeze you in.');
+    else setHeader('Secret Santa is about to go down');
 
     var html = '<form id="form" novalidate>';
     var open = false;
@@ -284,7 +287,7 @@
     if (view.plotTwist) {
       html += UI.noticeHTML('apricot', 'Plot twist!', 'The elves reshuffled the names. Here’s your new match.');
     }
-    html += '<section class="block band band-pine reveal" id="reveal">';
+    html += '<section class="block band band-pine reveal' + (reveal ? ' full' : '') + '" id="reveal">';
     if (reveal) {
       html += '<div class="kicker">You are the Secret Santa for…</div>' +
         '<div class="scratch" id="scratch"><div class="under">' +
@@ -315,6 +318,10 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   }
 
+  // Refit after the phone rotates or the window changes width.
+  var refit;
+  window.addEventListener('resize', function () { clearTimeout(refit); refit = setTimeout(fitNames, 150); });
+
   function revealedHeadHTML(m, animate) {
     return '<div class="kicker">You are the Secret Santa for</div>' +
       '<div class="match-name' + (animate ? ' pop-in' : '') + '">' + esc(m.displayName) + '</div>' +
@@ -332,7 +339,9 @@
       view.firstView = false;
     }
     setTimeout(function () {
-      document.getElementById('reveal').innerHTML = revealedHeadHTML(view.match, true);
+      var box = document.getElementById('reveal');
+      box.classList.remove('full');
+      box.innerHTML = revealedHeadHTML(view.match, true);
       fitNames();
       showAfter(true);
     }, 900);
