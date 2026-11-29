@@ -46,7 +46,7 @@
       var s = await API.call('admin.status');
       renderGate(s.needsPasscode);
     } catch (e) {
-      app.innerHTML = '<section class="card"><p>' + esc(e.message) + '</p></section>';
+      app.innerHTML = '<section class="block"><p class="lead">' + esc(e.message) + '</p></section>';
     }
   }
 
@@ -54,15 +54,15 @@
 
   function renderGate(isNew) {
     app.innerHTML =
-      '<form class="card" id="gate" style="max-width:420px;margin:0 auto">' +
-        '<div class="card-head">' + icon(isNew ? 'key' : 'lock') + '<h2>' + (isNew ? 'Create your passcode' : 'Welcome back, Santa') + '</h2></div>' +
-        '<p style="color:var(--ink-soft);margin-bottom:16px">' + (isNew
+      '<form class="block gate" id="gate">' +
+        '<div class="block-head"><h2>' + (isNew ? 'Create your passcode' : 'Welcome back, Santa') + '</h2>' +
+        '<p>' + (isNew
           ? 'First time here! Pick a passcode only you know. You’ll use it to get back into Santa HQ.'
-          : 'Enter your passcode to open Santa HQ.') + '</p>' +
+          : 'Enter your passcode to open Santa HQ.') + '</p></div>' +
         '<div class="field"><label for="pass">Passcode</label>' +
           '<input type="password" id="pass" autocomplete="' + (isNew ? 'new-password' : 'current-password') + '" minlength="6" required></div>' +
         (isNew ? '<div class="field"><label for="pass2">Type it again</label><input type="password" id="pass2" autocomplete="new-password" required></div>' : '') +
-        '<button class="btn block big" id="go">' + icon('login') + (isNew ? 'Set passcode' : 'Open Santa HQ') + '</button>' +
+        '<button class="btn block big" id="go">' + (isNew ? 'Set passcode' : 'Open Santa HQ') + '</button>' +
       '</form>';
     var form = document.getElementById('gate');
     document.getElementById('pass').focus();
@@ -109,30 +109,29 @@
     var done = ps.filter(function (p) { return p.submittedAt; }).length;
     var waiting = ps.filter(function (p) { return !p.submittedAt; });
     var html = '';
-    if (d.error) {
-      html += '<div class="banner warn">' + icon('report') + '<div><strong>The draw got stuck</strong>' + esc(d.error) + '</div></div>';
-    }
+    if (d.error) html += UI.noticeHTML('cranberry', 'The draw got stuck', d.error);
     if (d.stale) {
-      html += '<div class="banner warn">' + icon('sync_problem') + '<div><strong>The list changed after the draw</strong>' +
-        'Someone was added or removed. Once everyone has submitted, press <b>Re-draw</b> below.</div></div>';
+      html += UI.noticeHTML('cranberry', 'The list changed after the draw',
+        'Someone was added or removed. Once everyone has submitted, use Re-draw near the bottom of this page.');
     }
-    var big, title, sub;
+    var tone, title, sub, big = '';
     if (!ps.length) {
-      big = 'group_add'; title = 'Let’s gather the elves'; sub = 'Add everyone below, including yourself. Then send each person their link.';
+      tone = 'cream'; title = 'Let’s gather the elves'; sub = 'Add everyone below, including yourself. Then send each person their link.';
     } else if (d.drawn) {
-      big = 'auto_awesome'; title = 'Names have been drawn!';
+      tone = 'pine'; title = 'Names have been drawn!';
       sub = 'Drawn ' + UI.formatDate(d.drawnAt) + '. Everyone can see their match on their link.';
     } else if (waiting.length) {
-      big = 'hourglass_top'; title = done + ' of ' + ps.length + ' elves are in';
+      tone = 'apricot'; big = done + '<small>/' + ps.length + '</small>'; title = 'elves are in';
       sub = 'Waiting on ' + waiting.map(function (p) { return p.listName; }).join(', ') + '. Names get drawn automatically when the last one submits.';
     } else {
-      big = 'check_circle'; title = 'Everyone’s in!'; sub = 'Names will be drawn automatically, or you can draw now.';
+      tone = 'pine'; title = 'Everyone’s in!'; sub = 'Names will be drawn automatically, or you can draw now.';
     }
     var canDraw = !d.drawn && ps.length >= 2 && !waiting.length;
-    html += '<section class="card"><div class="status-hero"><div class="big-icon">' + icon(big) + '</div>' +
-      '<div><h2>' + esc(title) + '</h2><p style="color:var(--ink-soft)">' + esc(sub) + '</p></div></div>' +
-      (ps.length ? '<div class="progress" style="margin-bottom:0"><span style="width:' + Math.max(4, Math.round(done / ps.length * 100)) + '%"></span></div>' : '') +
-      (canDraw ? '<button class="btn block" id="draw-now" style="margin-top:16px">' + icon('casino') + 'Draw names now</button>' : '') +
+    html += '<section class="block band status band-' + tone + '">' +
+      (big ? '<div class="count">' + big + '</div>' : '') +
+      '<h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p>' +
+      (ps.length && !d.drawn ? '<div class="progress"><span style="width:' + Math.max(4, Math.round(done / ps.length * 100)) + '%"></span></div>' : '') +
+      (canDraw ? '<button class="btn secondary" id="draw-now">Draw names now</button>' : '') +
       '</section>';
     return html;
   }
@@ -141,18 +140,18 @@
     var ps = state.participants;
     var q = search.trim().toLowerCase();
     var shown = ps.filter(function (p) { return !q || p.listName.toLowerCase().indexOf(q) >= 0; });
-    var html = '<section class="card"><div class="card-head">' + icon('groups') + '<h2>Participants</h2>' +
-      '<span class="spacer"></span><span class="chip todo">' + ps.length + '</span></div>' +
-      '<form id="add" class="field"><label for="names">Add people</label>' +
+    var html = '<section class="block"><div class="block-head row"><h2>Participants</h2><span class="spacer"></span>' +
+      (ps.length ? '<span class="count-badge">' + ps.length + '</span>' : '') + '</div>' +
+      '<form id="add" class="field add-form"><label for="names">Add people</label>' +
       '<p class="hint">One name per line. Paste the whole family at once if you like.</p>' +
-      '<textarea id="names" rows="3" placeholder="Grandma June&#10;Uncle Ray&#10;…"></textarea>' +
-      '<button class="btn small" style="margin-top:8px">' + icon('person_add') + 'Add</button></form>';
+      '<textarea id="names" rows="3" placeholder="Grandma June&#10;Uncle Ray&#10;…" style="min-height:96px"></textarea>' +
+      '<button class="btn small">Add to the list</button></form>';
     if (ps.length > 6) {
       html += '<input type="search" id="search" placeholder="Search names…" value="' + esc(search) + '" aria-label="Search participants">';
     }
     html += '<ul class="people">' + shown.map(personHTML).join('') + '</ul>';
     if (ps.length) {
-      html += '<p class="hint" style="margin-top:12px">Tip: each link is personal. Send it only to that person. ' +
+      html += '<p class="muted" style="margin-top:16px">Each link is personal. Send it only to that person. ' +
         'Opening someone else’s link would spoil their match for you.</p>';
     }
     return html + '</section>';
@@ -160,23 +159,24 @@
 
   function personHTML(p) {
     var open = openPerson === p.id;
-    var sub = p.submittedAt ? 'Submitted ' + UI.formatDate(p.submittedAt) : 'Link not used yet';
-    if (p.answers && p.answers.displayName && p.answers.displayName !== p.listName) sub = 'Goes by “' + p.answers.displayName + '” · ' + sub;
+    var sub = p.submittedAt ? '<b>In</b> · ' + esc(UI.formatDate(p.submittedAt)) : 'Waiting';
+    if (p.answers && p.answers.displayName && p.answers.displayName !== p.listName) sub += ' · goes by “' + esc(p.answers.displayName) + '”';
     return '<li class="person" data-id="' + esc(p.id) + '"><div class="person-row">' +
-      '<div class="who"><div class="nm">' + esc(p.listName) + '</div><div class="sub">' + esc(sub) + '</div></div>' +
-      (p.submittedAt ? '<span class="chip done">' + icon('check') + 'In</span>' : '<span class="chip todo">Waiting</span>') +
-      '<button class="icon-btn" data-act="copy" title="Copy ' + esc(p.listName) + '’s link" aria-label="Copy ' + esc(p.listName) + '’s link">' + icon('link') + '</button>' +
-      (navigator.share ? '<button class="icon-btn" data-act="share" aria-label="Share ' + esc(p.listName) + '’s link">' + icon('ios_share') + '</button>' : '') +
-      '<button class="icon-btn" data-act="toggle" aria-expanded="' + open + '" aria-label="More for ' + esc(p.listName) + '">' + icon(open ? 'expand_less' : 'more_horiz') + '</button>' +
+      '<div class="who"><div class="nm"><span class="dot' + (p.submittedAt ? ' in' : '') + '"></span>' + esc(p.listName) + '</div>' +
+      '<div class="sub">' + sub + '</div></div>' +
+      '<button class="btn secondary small" data-act="copy" aria-label="Copy ' + esc(p.listName) + '’s link">Copy link</button>' +
+      '<button class="icon-btn" data-act="toggle" aria-expanded="' + open + '" aria-label="More for ' + esc(p.listName) + '">' + icon(open ? 'close' : 'more_horiz') + '</button>' +
       '</div>' + (open ? personDetailHTML(p) : '') + '</li>';
   }
 
   function personDetailHTML(p) {
     return '<div class="detail">' +
-      '<div class="row" style="margin-bottom:12px"><input type="text" value="' + esc(p.listName) + '" data-rename aria-label="Name" style="flex:1;min-width:160px">' +
+      '<div class="row"><input type="text" value="' + esc(p.listName) + '" data-rename aria-label="Name" style="flex:1;min-width:160px">' +
       '<button class="btn secondary small" data-act="rename">Rename</button></div>' +
-      (p.answers ? UI.answersHTML(p.answers) : '<p class="hint">No answers yet.</p>') +
-      '<div class="row" style="margin-top:12px"><button class="btn danger small" data-act="remove">' + icon('person_remove') + 'Remove</button></div>' +
+      (p.answers ? UI.answersHTML(p.answers, { thin: true }) : '<p class="muted">No answers yet.</p>') +
+      '<div class="row" style="margin-top:12px">' +
+        (navigator.share ? '<button class="link-btn" data-act="share">Share link…</button>' : '') +
+        '<span class="spacer"></span><button class="link-btn danger" data-act="remove">Remove ' + esc(p.listName) + '</button></div>' +
       '</div>';
   }
 
@@ -184,56 +184,54 @@
     var ps = state.participants;
     if (ps.length < 2) return '';
     var opts = ps.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.listName) + '</option>'; }).join('');
-    return '<section class="card"><div class="card-head">' + icon('do_not_disturb_on') + '<h2>Never pair these</h2></div>' +
-      '<p class="hint" style="color:var(--ink-soft);margin:-8px 0 16px">Couples or housemates who shouldn’t draw each other (in either direction).</p>' +
+    return '<section class="block"><div class="block-head"><h2>Never pair these</h2>' +
+      '<p>Couples or housemates who shouldn’t draw each other (in either direction).</p></div>' +
       '<form id="excl" class="excl-add">' +
         '<select id="exA" aria-label="First person"><option value="">Someone…</option>' + opts + '</select>' +
         '<span class="amp">&amp;</span>' +
         '<select id="exB" aria-label="Second person"><option value="">Someone…</option>' + opts + '</select>' +
-        '<button class="btn small" style="grid-column:1/-1;justify-self:start">' + icon('add') + 'Add pair</button>' +
+        '<button class="btn small">Add pair</button>' +
       '</form>' +
-      '<ul class="excl-list">' + state.exclusions.map(function (e, i) {
-        return '<li><span class="pair">' + esc(nameOf(e.personA)) + ' <span class="icon link" aria-hidden="true">sync_alt</span> ' + esc(nameOf(e.personB)) + '</span>' +
-          '<button class="icon-btn" data-excl="' + i + '" aria-label="Remove pair">' + icon('close') + '</button></li>';
-      }).join('') + '</ul></section>';
+      (state.exclusions.length ? '<ul class="pairs">' + state.exclusions.map(function (e, i) {
+        return '<li><span>' + esc(nameOf(e.personA)) + '</span><span class="between">&amp;</span><span>' + esc(nameOf(e.personB)) + '</span>' +
+          '<span class="spacer"></span><button class="icon-btn" data-excl="' + i + '" aria-label="Remove pair">' + icon('close') + '</button></li>';
+      }).join('') + '</ul>' : '') + '</section>';
   }
 
   function eventFormHTML() {
     var ev = state.event;
-    return '<form class="card" id="event"><div class="card-head">' + icon('redeem') + '<h2>Gift exchange details</h2></div>' +
-      '<p class="hint" style="color:var(--ink-soft);margin:-8px 0 16px">Shown on everyone’s page.</p>' +
+    return '<form class="block band band-cream" id="event"><div class="block-head"><h2>Gift exchange details</h2>' +
+      '<p>Shown on everyone’s page.</p></div>' +
       '<div class="grid-2">' +
-        '<div class="field"><label for="ev-budget">' + icon('payments') + 'Budget</label><input type="text" id="ev-budget" value="' + esc(ev.budget) + '" placeholder="$40"></div>' +
-        '<div class="field"><label for="ev-date">' + icon('event') + 'Exchange date</label><input type="date" id="ev-date" value="' + esc(ev.date) + '"></div>' +
+        '<div class="field"><label for="ev-budget">Budget</label><input type="text" id="ev-budget" value="' + esc(ev.budget) + '" placeholder="$40"></div>' +
+        '<div class="field"><label for="ev-date">Exchange date</label><input type="date" id="ev-date" value="' + esc(ev.date) + '"></div>' +
       '</div>' +
-      '<div class="field"><label for="ev-location">' + icon('location_on') + 'Where</label><input type="text" id="ev-location" value="' + esc(ev.location) + '" placeholder="Grandma’s house"></div>' +
-      '<div class="field"><label for="ev-note">' + icon('sticky_note_2') + 'Note to everyone</label><textarea id="ev-note" rows="2" placeholder="Wrap it fancy!">' + esc(ev.note) + '</textarea></div>' +
-      '<button class="btn small">' + icon('save') + 'Save details</button></form>';
+      '<div class="field"><label for="ev-location">Where</label><input type="text" id="ev-location" value="' + esc(ev.location) + '" placeholder="Grandma’s house"></div>' +
+      '<div class="field"><label for="ev-note">Note to everyone</label><textarea id="ev-note" rows="1" placeholder="Wrap it fancy!">' + esc(ev.note) + '</textarea></div>' +
+      '<button class="btn small">Save details</button></form>';
   }
 
   function pairingsHTML() {
     if (!state.draw.drawn) return '';
-    var html = '<section class="card"><div class="card-head">' + icon('visibility_off') + '<h2>The pairings</h2></div>';
+    var html = '<section class="block"><div class="block-head"><h2>The pairings</h2>';
     if (pairings) {
-      html += '<p class="hint" style="color:var(--ink-soft)">Only visible until you leave or hide them.</p>' +
-        '<ul class="pair-list">' + pairings.map(function (x) {
-          return '<li><b>' + esc(x.giver) + '</b> ' + icon('arrow_forward') + ' ' + esc(x.receiver) + '</li>';
+      html += '<p>Only visible until you leave or hide them.</p></div>' +
+        '<ul class="pairs">' + pairings.map(function (x) {
+          return '<li><span>' + esc(x.giver) + '</span>' + icon('arrow_forward') + '<span>' + esc(x.receiver) + '</span></li>';
         }).join('') + '</ul>' +
-        '<div class="row" style="margin-top:16px"><button class="btn secondary small" id="hide">' + icon('visibility_off') + 'Hide again</button></div>';
+        '<div class="row" style="margin-top:20px"><button class="btn secondary small" id="hide">Hide them again</button></div>';
     } else {
-      html += '<p style="color:var(--ink-soft)">Hidden so you can be surprised too. Only peek if you really need to fix something.</p>' +
-        '<div class="row" style="margin-top:16px"><button class="btn secondary small" id="peek">' + icon('visibility') + 'Peek at pairings…</button></div>';
+      html += '<p>Hidden so you can be surprised too. Only peek if you really need to fix something.</p></div>' +
+        '<button class="btn secondary small" id="peek">Peek at pairings…</button>';
     }
-    html += '<hr style="border:0;border-top:1.5px solid var(--frost);margin:24px 0">' +
-      '<h3>Re-draw names</h3><p class="hint" style="color:var(--ink-soft);margin:4px 0 12px">For when someone drops out or joins late. Everyone gets a new match and sees a “Plot twist!” note.</p>' +
-      '<button class="btn danger small" id="redraw">' + icon('shuffle') + 'Re-draw everyone…</button></section>';
+    html += '<div class="subsection"><h3>Re-draw names</h3><p class="muted">For when someone drops out or joins late. Everyone gets a new match and sees a “Plot twist!” note.</p>' +
+      '<button class="btn danger small" id="redraw">Re-draw everyone…</button></div></section>';
     return html;
   }
 
   function dangerHTML() {
-    return '<section class="card danger-zone"><div class="card-head">' + icon('warning') + '<h2>Wrap up</h2></div>' +
-      '<div class="row"><button class="btn secondary small" id="signout">' + icon('logout') + 'Sign out</button>' +
-      '<span class="spacer"></span><button class="btn danger small" id="reset">' + icon('delete_forever') + 'Start over…</button></div></section>';
+    return '<section class="block"><div class="row"><button class="link-btn" id="signout">Sign out</button>' +
+      '<span class="spacer"></span><button class="link-btn danger" id="reset">Start over…</button></div></section>';
   }
 
   // ---- Interactions --------------------------------------------------------

@@ -120,33 +120,32 @@ Field labels are draft wording that we'll tune with the style guide.
 - Ambient touches are light, such as a soft snowfall in the background. They pause when reduced motion is on.
 - Everything works on recent iOS Safari and Android Chrome at 360px width and up.
 
-### 7.1 Visual system (expanded from the Paper style guide)
+### 7.1 Visual system (expanded from the Paper style tiles and moodboard)
 
-**Fonts** (Google Fonts): **Lilita One** for headlines, names and big moments. **Inter** for body text and forms. **Icons** use Google **Material Symbols Rounded**, because its rounded strokes match Lilita's chunky, friendly shapes.
+**Direction.** A bold, editorial poster. Big condensed headlines, full-width color bands instead of cards, a few hand-drawn squiggles, and a scrolling ticker. Grouping comes from type, spacing and color, not boxes. Icons are rare: only "more", "close" and an arrow. No custom illustrations.
 
-| Token | Hex | From guide? | Role |
+**Fonts** (Google Fonts): **Boldonse** for headlines, labels, buttons and the ticker. **Inter** for body text, answers and inputs. Boldonse has tall built-in spacing, so line heights are set explicitly (about 1.14 for headlines, 1.2 for section titles).
+
+**Colors.** The style-tile swatches are the 500s. Lighter and darker steps were generated from each one (in `assets/css/styles.css`).
+
+| Family | Steps | Base (500) | Main uses |
 |---|---|---|---|
-| `--snow` | #FAFAFA | ✅ | Page background, cards |
-| `--midnight` | #040527 | ✅ | Main text, dark night-sky hero sections |
-| `--cream` | #F3E3D3 | ✅ | Warm surfaces, the form "paper", the scratch-off card |
-| `--pine` | #39916B | ✅ | Success, progress bar, decorative leaves |
-| `--pine-deep` | #2B6E51 | new | Pine-colored *text* and links (passes contrast) |
-| `--cranberry` | #9D3F49 | ✅ | Primary buttons (white text), ribbons |
-| `--cranberry-deep` | #7E3039 | new | Pressed/hover state for buttons |
-| `--apricot` | #FEB679 | ✅ | Highlights, the "your match" badge, confetti, glow |
-| `--slate` | #6F7588 | ✅ | Secondary text (16px+ only), borders, placeholders |
-| `--frost` | #E6E8EE | new | Input borders, dividers, the scratch layer's sheen |
+| Snow / Midnight | — | #FAFAFA / #040527 | Page background / text, header, rules, sticker shadows |
+| Pine | 100–800 | #24B37E | Buttons, wishlist band, progress, "drawn" status |
+| Cranberry | 100–700 | #C12946 | Ticker, section numbers, the match's name, danger actions, celebration takeover |
+| Apricot | 100–700 | #FFA85B | Header headline, stickers, scratch-card ribbon, squiggles |
+| Cream | 100–700 | #F3DFC9 | Event details band, bonus-clues band, admin event form |
+| Slate | 100–700 | #757D97 | Secondary text (600+), thin dividers (300) |
 
-**Contrast rules.** These are checked against WCAG (the standard readability guidelines):
-- White text goes on cranberry (about 7:1, fine at any size). It isn't used on pine for small text (about 3.9:1), only for large bold labels.
-- Midnight text works on every light color.
-- Slate is used only on snow and only at 16px or larger. On cream it's too faint, so secondary text there uses midnight at 75% opacity.
+**Contrast rules** (WCAG AA):
+- Pine surfaces get **midnight** text (7.4:1). White on pine is only 2.6:1, so it's never used.
+- Secondary text is slate-600 on snow (5.5:1) and slate-700 on cream. Slate-500 is placeholders and decoration only.
+- Cranberry-500 is fine for text on snow (5.5:1). Small cranberry text on cream uses cranberry-600.
+- Apricot only appears as a surface (with midnight text) or as text on midnight.
 
-**Type scale** (mobile; grows slightly on wide screens): Display 40/44 Lilita (the revealed name) · H1 32/36 Lilita · H2 24/30 Lilita · Body 16/24 Inter · Label 14/20 Inter Medium · Small 13/18 Inter.
+**Type scale** (fluid between phone and desktop): Display XL 44–80 (page headline) · Display L 40–64 (match name) · Display M 30–44 (section titles) · Display S 22 · Display XS 16 (labels, buttons) · Body L 18 · Body 16 · Small 14 · Caption 12 caps.
 
-**Shape and space:** 8px spacing grid. Rounded corners: 12px on inputs, 20px on cards, full pill shape on buttons. Shadows are soft and warm (midnight at about 8%), like paper lifting off a table. Buttons have a slight "press-down" squish when tapped.
-
-**Mood:** cozy night sky over a snowy paper craft. A midnight header with gentle snowfall sits over warm cream and snow content cards. Confetti uses apricot, cranberry, pine and snow.
+**Shape and space:** 4px spacing base, sections 48px apart. Inputs are underlined, not boxed. Buttons are pills with a 2px midnight outline and an offset "sticker" shadow that presses in when tapped. The header sticker, test-mode flag and scratch card are slightly tilted.
 
 ## 8. Privacy and security summary
 

@@ -11,7 +11,7 @@ A small, whimsical Secret Santa site. Everyone gets a personal link where they f
 1. Open the organizer page and sign in with your passcode. The first visit asks you to create one.
 2. Add everyone's names, including yours.
 3. Add any "never pair these" couples, plus the budget, date and location.
-4. Tap the 🔗 next to each name to copy that person's link, then text or email it to them. Each link is personal, so opening someone else's link will spoil their match for you.
+4. Tap **Copy link** next to each name to copy that person’s link, then text or email it to them. Each link is personal, so opening someone else's link will spoil their match for you.
 5. Wait. The page shows who's still missing. When the last person submits, names are drawn by themselves.
 6. If someone drops out or joins late, use **Re-draw** at the bottom of the organizer page.
 7. Next year, choose **Start over** to wipe everything except your passcode.

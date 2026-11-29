@@ -4,7 +4,7 @@
  */
 (function () {
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var COLORS = ['#FEB679', '#9D3F49', '#39916B', '#FAFAFA', '#F3E3D3'];
+  var COLORS = ['#FFA85B', '#24B37E', '#C12946', '#FAFAFA', '#F3DFC9'];
 
   function fitCanvas(canvas) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -68,6 +68,7 @@
     var originX = opts.x != null ? opts.x : size.w / 2;
     var originY = opts.y != null ? opts.y : size.h * 0.45;
     var pieces = [];
+    var palette = opts.colors || COLORS.slice(0, 3);
     var n = opts.count || 140;
     for (var i = 0; i < n; i++) {
       var angle = Math.random() * Math.PI * 2;
@@ -78,7 +79,7 @@
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 6,
         w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
-        color: flake ? '#FAFAFA' : COLORS[i % 3],
+        color: flake ? '#FAFAFA' : palette[i % palette.length],
         flake: flake, life: 0
       });
     }
@@ -113,39 +114,39 @@
     requestAnimationFrame(tick);
   }
 
-  /** A full-screen "yay" moment that dismisses itself. */
-  function celebrate(icon, title, text, ms) {
+  var LOOP = '<svg class="loop" viewBox="0 0 240 150" fill="none" aria-hidden="true"><path d="M4 128c34 6 62-8 78-34 14-24 6-54-16-52-24 2-22 40 4 56 30 18 74 4 96-26 16-22 28-48 66-58" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>';
+
+  /** A full-screen "yay" moment that dismisses itself. (The first argument is unused; kept so old calls still work.) */
+  function celebrate(_unused, title, text, ms) {
     return new Promise(function (resolve) {
       var el = document.createElement('div');
       el.className = 'celebrate';
       el.setAttribute('role', 'status');
-      el.innerHTML = '<div class="bubble"><span class="icon" aria-hidden="true"></span><h2></h2><p></p></div>';
-      el.querySelector('.icon').textContent = icon;
+      el.innerHTML = LOOP + '<div class="inner"><h2></h2><p></p></div><div class="tap">Tap anywhere to continue</div>';
       el.querySelector('h2').textContent = title;
       el.querySelector('p').textContent = text;
       document.body.appendChild(el);
-      setTimeout(function () { confetti(); }, 150);
+      setTimeout(function () { confetti({ colors: ['#FFA85B', '#24B37E', '#FAFAFA', '#F3DFC9'] }); }, 150);
       var done = function () {
         el.classList.add('out');
         setTimeout(function () { el.remove(); resolve(); }, 350);
       };
-      var timer = setTimeout(done, ms || 2600);
+      var timer = setTimeout(done, ms || 3000);
       el.addEventListener('click', function () { clearTimeout(timer); done(); });
     });
   }
 
   var toastTimer;
-  function toast(text, icon) {
+  /** A short message that pops up from the bottom. (The icon argument is ignored.) */
+  function toast(text) {
     var el = document.querySelector('.toast');
     if (!el) {
       el = document.createElement('div');
       el.className = 'toast';
       el.setAttribute('role', 'status');
-      el.innerHTML = '<span class="icon" aria-hidden="true"></span><span class="msg"></span>';
       document.body.appendChild(el);
     }
-    el.querySelector('.icon').textContent = icon || 'auto_awesome';
-    el.querySelector('.msg').textContent = text;
+    el.textContent = text;
     requestAnimationFrame(function () { el.classList.add('show'); });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);

@@ -21,34 +21,39 @@
     return d.toLocaleDateString(undefined, opts);
   }
 
-  /** Answer cards. Empty answers are skipped. */
+  /** Answers as label/value rows. Empty answers are skipped. */
   function answersHTML(answers, opts) {
     opts = opts || {};
     var items = window.SANTA_FIELDS.filter(function (f) {
       return f.key && answers[f.key] && !(opts.skipName && f.key === 'displayName');
     });
-    if (!items.length) return '<p class="hint">No answers yet.</p>';
-    return '<div class="answers' + (opts.animate ? ' rise' : '') + '">' + items.map(function (f) {
-      return '<div class="answer">' + icon(f.icon) +
-        '<div><div class="label">' + esc(f.label) + '</div><div class="value">' + esc(answers[f.key]) + '</div></div></div>';
+    if (!items.length) return '<p class="muted">No answers yet.</p>';
+    return '<div class="answers' + (opts.thin ? ' thin' : '') + (opts.animate ? ' rise' : '') + '">' + items.map(function (f) {
+      return '<div class="answer"><div class="kicker">' + esc(f.label) + '</div>' +
+        '<div class="value">' + esc(answers[f.key]) + '</div></div>';
     }).join('') + '</div>';
   }
 
-  /** Event details card. Returns '' if nothing is set. */
+  /** Event details as a cream band. Returns '' if nothing is set. */
   function eventHTML(ev) {
     if (!ev) return '';
     var parts = [];
-    if (ev.budget) parts.push(['payments', 'Budget', ev.budget]);
-    if (ev.date) parts.push(['event', 'Gift exchange', formatDate(ev.date)]);
-    if (ev.location) parts.push(['location_on', 'Where', ev.location]);
+    if (ev.budget) parts.push(['Budget', ev.budget]);
+    if (ev.date) parts.push(['Gift exchange', formatDate(ev.date)]);
+    if (ev.location) parts.push(['Where', ev.location]);
     if (!parts.length && !ev.note) return '';
-    return '<section class="card"><div class="card-head">' + icon('redeem') + '<h2>The details</h2></div>' +
-      '<div class="event">' + parts.map(function (p) {
-        return '<div class="event-item">' + icon(p[0]) + '<div><div class="label">' + esc(p[1]) +
-          '</div><div class="value">' + esc(p[2]) + '</div></div></div>';
-      }).join('') +
-      (ev.note ? '<div class="event-note">' + esc(ev.note) + '</div>' : '') +
-      '</div></section>';
+    return '<section class="block band band-cream"><div class="block-head"><h2>The details</h2></div>' +
+      (parts.length ? '<div class="facts">' + parts.map(function (p) {
+        return '<div class="fact"><div class="kicker">' + esc(p[0]) + '</div><div class="value">' + esc(p[1]) + '</div></div>';
+      }).join('') + '</div>' : '') +
+      (ev.note ? '<p class="event-note">' + esc(ev.note) + '</p>' : '') +
+      '</section>';
+  }
+
+  /** A full-width notice band: title + text, optional extra HTML. */
+  function noticeHTML(tone, title, text, extra) {
+    return '<section class="block band tight notice band-' + tone + '"><h2>' + esc(title) + '</h2>' +
+      (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</section>';
   }
 
   function loadingHTML(text) {
@@ -82,7 +87,7 @@
   }
 
   window.SantaUI = {
-    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML,
+    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML, noticeHTML: noticeHTML,
     loadingHTML: loadingHTML, loadingLine: loadingLine, confirmDialog: confirmDialog
   };
 })();

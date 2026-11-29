@@ -15,33 +15,39 @@
     var ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
 
-    // Frosty foil: silver-blue gradient, sparkles, a ribbon and a label.
-    var g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#dfe3ec');
-    g.addColorStop(0.45, '#f7f8fb');
-    g.addColorStop(0.55, '#e6e8ee');
-    g.addColorStop(1, '#c9cfdc');
-    ctx.fillStyle = g;
+    // Gift wrap: midnight paper, snow speckles, an apricot ribbon and a tag.
+    ctx.fillStyle = '#040527';
     ctx.fillRect(0, 0, w, h);
-    for (var i = 0; i < 90; i++) {
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.4 + Math.random() * 0.6) + ')';
-      var x = Math.random() * w, y = Math.random() * h, s = Math.random() * 2.2 + 0.4;
+    for (var i = 0; i < 70; i++) {
+      ctx.fillStyle = 'rgba(250,250,250,' + (0.25 + Math.random() * 0.6) + ')';
+      var x = Math.random() * w, y = Math.random() * h, s = Math.random() * 2 + 0.6;
       ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = '#9D3F49';
-    ctx.fillRect(w / 2 - 14, 0, 28, h);
-    ctx.fillRect(0, h / 2 - 14, w, 28);
-    ctx.fillStyle = '#7E3039';
-    ctx.fillRect(w / 2 - 14, h / 2 - 14, 28, 28);
-    ctx.fillStyle = '#040527';
-    ctx.font = '22px "Lilita One", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(250,250,250,.95)';
-    roundRect(ctx, w / 2 - 92, h / 2 - 50 - 20, 184, 40, 20);
-    ctx.fill();
-    ctx.fillStyle = '#040527';
-    ctx.fillText('Scratch me!', w / 2, h / 2 - 50);
+    ctx.fillStyle = '#FFA85B';
+    ctx.fillRect(w * 0.68 - 12, 0, 24, h);
+    ctx.fillRect(0, h * 0.62 - 12, w, 24);
+    function label() {
+      ctx.save();
+      ctx.font = '16px "Boldonse", "Arial Black", sans-serif';
+      var text = 'Scratch me!';
+      var tw = ctx.measureText(text).width + 36;
+      ctx.translate(w * 0.36, h * 0.32);
+      ctx.rotate(-0.06);
+      ctx.fillStyle = '#FAFAFA';
+      roundRect(ctx, -tw / 2, -24, tw, 48, 24);
+      ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#040527'; ctx.stroke();
+      ctx.fillStyle = '#040527';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 0, 3);
+      ctx.restore();
+    }
+    // Draw the tag once the display font is ready (falls back after a moment).
+    if (document.fonts && document.fonts.load) {
+      Promise.race([document.fonts.load('16px "Boldonse"'), new Promise(function (r) { setTimeout(r, 1200); })])
+        .then(function () { if (!moves) label(); });
+    } else label();
 
     var drawing = false, last = null, done = false, moves = 0;
     var brush = Math.max(22, w / 11);
