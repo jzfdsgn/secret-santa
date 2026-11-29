@@ -238,6 +238,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
   margin-top: var(--s3); max-width: 40ch;
   font-size: var(--body-l); line-height: 1.5; white-space: pre-wrap;
 }
+.block-head p.event-note { color: var(--midnight); } /* beats the muted description color on bands */
 
 /* Waiting page: the count and the details share one cream band.
    Stacked on phones, side by side on wider screens. */
