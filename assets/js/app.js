@@ -210,14 +210,25 @@
 
   // ---- Waiting -------------------------------------------------------------
 
-  function mineHTML() {
+  function notMeHTML() {
+    return '<button class="link-btn" id="not-me">Not ' + esc(firstName(view)) + '? Sign up</button>';
+  }
+
+  /** Your answers. With linkAbove, the private link is already shown higher up, so only "Not you?" stays here. */
+  function mineHTML(linkAbove) {
     return '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' +
       UI.answersHTML(view.me, { thin: true }) +
-      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' +
-      '<section class="block private-link"><h3>Your private link</h3>' +
+      (linkAbove
+        ? '<div class="row" style="margin-top:24px"><button class="btn secondary small" id="edit">Edit my answers</button>' +
+          '<span class="spacer"></span>' + notMeHTML() + '</div></section>'
+        : '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' + privateLinkHTML());
+  }
+
+  function privateLinkHTML() {
+    return '<section class="block private-link"><h3>Your private link</h3>' +
         '<p class="muted">This phone remembers you. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
         '<div class="row"><button class="btn secondary small" id="copy-mine">Copy my link</button>' +
-        '<span class="spacer"></span><button class="link-btn" id="not-me">Not ' + esc(firstName(view)) + '? Sign up</button></div>' +
+        '<span class="spacer"></span>' + notMeHTML() + '</div>' +
       '</section>';
   }
 
@@ -244,14 +255,21 @@
     var details = UI.eventInnerHTML(view.event);
     app.innerHTML =
       '<section class="block band band-cream checkin' + (details ? ' split' : '') + '">' +
-        '<div class="checkin-count">' +
-          '<div class="count">' + p.submitted + (p.total ? '<span>/' + p.total + '</span>' : '') + '</div>' +
-          '<p class="count-label">' + (p.submitted === 1 ? 'elf has' : 'elves have') + ' checked in</p>' +
-          '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
-          'Bookmark this page. Your match will show up right here.</p>' +
-        '</div>' +
+        (p.total
+          // With a headcount: the big "5/9" count.
+          ? '<div class="checkin-count">' +
+              '<div class="count">' + p.submitted + '<span>/' + p.total + '</span></div>' +
+              '<p class="count-label">' + (p.submitted === 1 ? 'elf has' : 'elves have') + ' checked in</p>' +
+              '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
+              'Bookmark this page. Your match will show up right here.</p>' +
+            '</div>'
+          // Open sign-up (no total to count toward): lead with saving the private link instead.
+          : '<div class="checkin-count bookmark"><div class="block-head"><h2>Bookmark this page</h2></div>' +
+              '<p class="lead">Your match will show up right here. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
+              '<button class="btn secondary small" id="copy-mine">Copy my link</button>' +
+            '</div>') +
         (details ? '<div class="checkin-details">' + details + '</div>' : '') +
-      '</section>' + mineHTML();
+      '</section>' + mineHTML(!p.total);
     bindEdit();
   }
 

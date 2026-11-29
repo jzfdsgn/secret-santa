@@ -348,6 +348,7 @@ input:focus, textarea:focus, select:focus {
 .band .count span { color: var(--slate-700); }
 .count-label { font: 400 14px/1.5 var(--font-display); color: var(--slate-600); margin-top: var(--s1); }
 .band .count-label { color: var(--slate-700); }
+.checkin .bookmark .lead { margin: 0 0 var(--s6); font-weight: 400; }
 .checkin .lead { margin-top: var(--s4); font-size: var(--body-l); font-weight: 500; line-height: 1.5; max-width: 32ch; }
 /* ---- Answers (label / value rows, no boxes) ------------------------------ */
 
