@@ -34,4 +34,4 @@ clasp push --force
 clasp create-deployment -i AKfycby5NbjFzD27bC_qhLfAe8VubbLbQkltR8f4UelsJTteR60_g9OT5zrmIPMuUJZH4U18 -d "update"
 ```
 
-Changes to the website go live a minute or two after a `git push`.
+Changes to the website go live a minute or two after a `git push`. Cloudflare keeps scripts and styles cached for hours, so whenever you change anything in `assets/` or `backend/core.js`, bump the `?v=…` number on every file reference in `index.html` and `admin.html`. Browsers then fetch the new files within about 10 minutes.

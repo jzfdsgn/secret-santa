@@ -10,8 +10,8 @@
  */
 (function () {
   var cfg = window.SANTA_CONFIG || {};
-  var params = new URLSearchParams(location.search);
-  var mock = params.get('mock') === '1' || !cfg.API_URL;
+  // Accept "mock=1" after either "?" or "&", since a second "?" is an easy slip.
+  var mock = /[?&]mock=1(\b|$)/.test(location.search) || !cfg.API_URL;
 
   function mockStore() {
     var KEY = 'santa-mock-db';

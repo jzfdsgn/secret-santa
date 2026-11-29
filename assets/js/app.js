@@ -6,7 +6,8 @@
   var UI = window.SantaUI, FX = window.SantaFX, API = window.SantaAPI;
   var esc = UI.esc, icon = UI.icon;
 
-  var token = new URLSearchParams(location.search).get('t') || '';
+  // Forgive a stray second "?" (e.g. "?t=abc?mock=1") by cutting the code off there.
+  var token = (new URLSearchParams(location.search).get('t') || '').split('?')[0].trim();
   var app = document.getElementById('app');
   var titleEl = document.getElementById('title');
   var ledeEl = document.getElementById('lede');
