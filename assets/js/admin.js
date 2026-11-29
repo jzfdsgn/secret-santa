@@ -130,7 +130,6 @@
     html += '<section class="block band status band-' + tone + '">' +
       (big ? '<div class="count">' + big + '</div>' : '') +
       '<h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p>' +
-      (ps.length && !d.drawn ? '<div class="progress"><span style="width:' + Math.max(4, Math.round(done / ps.length * 100)) + '%"></span></div>' : '') +
       (canDraw ? '<button class="btn secondary" id="draw-now">Draw names now</button>' : '') +
       '</section>';
     return html;

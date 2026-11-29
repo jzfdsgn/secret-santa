@@ -169,9 +169,9 @@
   // ---- Waiting -------------------------------------------------------------
 
   function mineHTML() {
-    return '<section class="block"><details class="mine"><summary><h2>Your answers</h2><span class="plus" aria-hidden="true"></span></summary>' +
+    return '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' +
       UI.answersHTML(view.me, { thin: true }) +
-      '<button class="btn secondary small" id="edit">Edit my answers</button></details></section>';
+      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>';
   }
 
   function bindEdit() {
@@ -181,7 +181,6 @@
 
   function renderWaiting() {
     var p = view.progress;
-    var pct = p.total ? Math.round((p.submitted / p.total) * 100) : 0;
     var left = p.total - p.submitted;
     if (view.reshuffling) {
       setHeader('Making room at the table', 'The organizer is reshuffling names. Check back soon!');
@@ -191,18 +190,11 @@
     app.innerHTML =
       '<section class="block">' +
         '<div class="count">' + p.submitted + '<small>/' + p.total + '</small></div>' +
-        '<p class="lead">' + (left > 0
-          ? 'elves have checked in. Waiting on ' + left + ' more…'
-          : view.reshuffling ? 'elves have checked in. The new draw is on its way.' : 'elves have checked in!') + '</p>' +
-        '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + p.total + '" aria-valuenow="' + p.submitted + '"><span style="width:0%"></span></div>' +
-        '<p class="muted">Bookmark this page. Your match will show up right here.</p>' +
-        '<button class="link-btn" id="refresh" style="margin-top:8px">Check again</button>' +
+        '<p class="lead">elves have checked in. ' + (left === 0 && view.reshuffling
+          ? 'The new draw is on its way. '
+          : '') + '<strong>Bookmark this page.</strong> Your match will show up right here.</p>' +
       '</section>' +
       UI.eventHTML(view.event) + mineHTML();
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { app.querySelector('.progress > span').style.width = Math.max(pct, 4) + '%'; });
-    });
-    document.getElementById('refresh').onclick = load;
     bindEdit();
   }
 
