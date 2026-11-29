@@ -90,7 +90,8 @@
   // ---- Dashboard -----------------------------------------------------------
 
   function linkFor(p) {
-    return new URL('index.html?t=' + encodeURIComponent(p.token), location.href).href;
+    // In test mode, links keep ?mock=1 so they open the test data instead of the real Sheet.
+    return new URL('index.html?t=' + encodeURIComponent(p.token) + (API.isMock ? '&mock=1' : ''), location.href).href;
   }
 
   function nameOf(id) {

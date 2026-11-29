@@ -39,7 +39,12 @@
   }
 
   function renderError(e) {
-    if (e.code === 'bad_link') {
+    if (e.code === 'bad_link' && API.isMock) {
+      setHeader('Test mode', '');
+      app.innerHTML = '<section class="card" style="text-align:center">' +
+        '<p>Test links come from the test version of Santa HQ. Add a few pretend people there, then copy one of their links.</p>' +
+        '<p style="margin-top:16px"><a class="btn" href="admin.html?mock=1">' + icon('shield_person') + 'Open test Santa HQ</a></p></section>';
+    } else if (e.code === 'bad_link') {
       setHeader('This sleigh took a wrong turn', '');
       app.innerHTML = '<section class="card" style="text-align:center">' +
         '<p>' + esc(e.message) + ' Double-check the link you were sent, or ask the organizer for a fresh one.</p></section>';

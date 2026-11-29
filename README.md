@@ -20,7 +20,7 @@ A small, whimsical Secret Santa site. Everyone gets a personal link where they f
 
 - **Website:** plain HTML, CSS and JavaScript, hosted free on GitHub Pages (`index.html`, `admin.html`, `assets/`).
 - **Backend:** Google Apps Script attached to the Sheet (`backend/`). The website talks to it over the web. All the rules, like the draw and passcode checks, are in `backend/core.js`.
-- **Test mode:** open the site locally with `?mock=1` at the end of the address. It runs the same logic, but saves to your browser instead of the Sheet.
+- **Test mode:** start at `admin.html?mock=1`. Add pretend people there and copy their links, which also carry `?mock=1`. Test mode runs the same logic, but saves to your browser instead of the Sheet.
 
 ## Changing the backend code
 
