@@ -25,7 +25,7 @@ var SantaCore = (function () {
     'character', 'drinks', 'snacks', 'shopping', 'restaurants', 'hobbies'
   ];
   var REQUIRED = ['displayName', 'colors', 'shopping', 'restaurants', 'snacks', 'moviesShows'];
-  var EVENT_FIELDS = ['budget', 'date', 'location', 'note'];
+  var EVENT_FIELDS = ['budget', 'note', 'headcount'];
   var MAX_LEN = 1000;
   var SESSION_SECONDS = 6 * 60 * 60;
 
@@ -146,11 +146,19 @@ var SantaCore = (function () {
     return drawId;
   }
 
+  /** The number of people the organizer expects (0 = not set, draw by hand). */
+  function headcountOf(settings) {
+    var n = parseInt(settings.event_headcount, 10);
+    return n >= 2 ? n : 0;
+  }
+
   function maybeAutoDraw(store) {
     var settings = getSettings(store);
     if (settings.drawId) return; // Only the very first draw is automatic.
+    var expected = headcountOf(settings);
+    if (!expected) return; // No headcount: the organizer draws by hand.
     var participants = store.read('Participants');
-    if (participants.length < 2) return;
+    if (participants.length < expected) return;
     if (!participants.every(function (p) { return p.submittedAt; })) return;
     try {
       runDraw(store);
@@ -169,6 +177,33 @@ var SantaCore = (function () {
     return p;
   }
 
+  /** "5 of 9 are in". total is 0 when the organizer hasn't set a headcount. */
+  function progressOf(participants, settings) {
+    var submitted = participants.filter(function (x) { return x.submittedAt; }).length;
+    var expected = headcountOf(settings);
+    return { submitted: submitted, total: expected ? Math.max(expected, submitted) : 0 };
+  }
+
+  function readAnswers(input) {
+    input = input || {};
+    var answers = {};
+    FIELDS.forEach(function (f) { answers[f] = clean(input[f], f === 'displayName' ? 60 : MAX_LEN); });
+    var missing = REQUIRED.filter(function (f) { return !answers[f]; });
+    if (missing.length) throw fail('missing_fields', 'Please fill in: ' + missing.join(', '));
+    return answers;
+  }
+
+  /** Names must be unique so the organizer (and the draw) can tell people apart. */
+  function checkNameFree(participants, name, selfId) {
+    var key = name.toLowerCase().replace(/\s+/g, ' ');
+    var clash = find(participants, function (p) {
+      return p.id !== selfId && String(p.listName).toLowerCase().replace(/\s+/g, ' ') === key;
+    });
+    if (clash) {
+      throw fail('name_taken', 'Someone named “' + name + '” already signed up. If that’s you, open your private link. Otherwise, add a last initial.');
+    }
+  }
+
   function participantView(store, p) {
     var participants = store.read('Participants');
     var responses = store.read('Responses');
@@ -178,10 +213,7 @@ var SantaCore = (function () {
       listName: p.listName,
       me: mine ? answersOf(mine, p.listName) : null,
       event: eventOf(settings),
-      progress: {
-        submitted: participants.filter(function (x) { return x.submittedAt; }).length,
-        total: participants.length
-      }
+      progress: progressOf(participants, settings)
     };
 
     if (!p.submittedAt) { view.stage = 'form'; return view; }
@@ -213,13 +245,39 @@ var SantaCore = (function () {
       return participantView(store, byToken(store, req.token));
     },
 
+    // The shared sign-up link, before someone has joined: just the event details.
+    'participant.welcome': function (req, store) {
+      var settings = getSettings(store);
+      return { event: eventOf(settings), progress: progressOf(store.read('Participants'), settings), drawn: !!settings.drawId };
+    },
+
+    // Someone opens the shared sign-up link and sends the form for the first time.
+    'participant.join': function (req, store) {
+      var answers = readAnswers(req.answers);
+      var participants = store.read('Participants');
+      checkNameFree(participants, answers.displayName, null);
+      var now = store.now();
+      var p = {
+        id: store.randomId().slice(0, 10), listName: answers.displayName, token: store.randomId(),
+        submittedAt: now, updatedAt: now
+      };
+      participants.push(p);
+      store.write('Participants', participants);
+      answers.participantId = p.id;
+      var responses = store.read('Responses');
+      responses.push(answers);
+      store.write('Responses', responses);
+      maybeAutoDraw(store);
+      var view = participantView(store, p);
+      view.token = p.token;
+      return view;
+    },
+
+    // Edits from someone's private link.
     'participant.submit': function (req, store) {
       var p = byToken(store, req.token);
-      var input = req.answers || {};
-      var answers = {};
-      FIELDS.forEach(function (f) { answers[f] = clean(input[f], f === 'displayName' ? 60 : MAX_LEN); });
-      var missing = REQUIRED.filter(function (f) { return !answers[f]; });
-      if (missing.length) throw fail('missing_fields', 'Please fill in: ' + missing.join(', '));
+      var answers = readAnswers(req.answers);
+      checkNameFree(store.read('Participants'), answers.displayName, p.id);
 
       var responses = store.read('Responses').filter(function (r) { return r.participantId !== p.id; });
       answers.participantId = p.id;
@@ -231,6 +289,7 @@ var SantaCore = (function () {
         if (r.id !== p.id) return r;
         r.submittedAt = r.submittedAt || now;
         r.updatedAt = now;
+        r.listName = answers.displayName; // the name they go by is the name on the list
         return r;
       });
       store.write('Participants', participants);
@@ -289,6 +348,7 @@ var SantaCore = (function () {
       }),
       exclusions: store.read('Exclusions'),
       event: eventOf(settings),
+      progress: progressOf(participants, settings),
       draw: {
         drawn: !!settings.drawId,
         drawnAt: settings.drawnAt || '',
@@ -340,23 +400,10 @@ var SantaCore = (function () {
 
     'admin.state': admin(function () {}),
 
-    'admin.addParticipants': admin(function (req, store) {
-      var participants = store.read('Participants');
-      var existing = participants.map(function (p) { return p.listName.toLowerCase(); });
-      (req.names || []).map(function (n) { return clean(n, 60); }).filter(Boolean).forEach(function (name) {
-        if (existing.indexOf(name.toLowerCase()) >= 0) return;
-        existing.push(name.toLowerCase());
-        participants.push({
-          id: store.randomId().slice(0, 10), listName: name, token: store.randomId(),
-          submittedAt: '', updatedAt: ''
-        });
-      });
-      store.write('Participants', participants);
-    }),
-
     'admin.renameParticipant': admin(function (req, store) {
       var name = clean(req.name, 60);
       if (!name) throw fail('missing_name', 'Name can’t be empty.');
+      checkNameFree(store.read('Participants'), name, req.id);
       store.write('Participants', store.read('Participants').map(function (p) {
         if (p.id === req.id) p.listName = name;
         return p;
@@ -398,7 +445,12 @@ var SantaCore = (function () {
       var ev = req.event || {};
       var patch = {};
       EVENT_FIELDS.forEach(function (k) { patch['event_' + k] = clean(ev[k], 500); });
+      var n = patch.event_headcount ? parseInt(patch.event_headcount, 10) : 0;
+      if (patch.event_headcount && !(n >= 2 && n <= 500)) throw fail('bad_headcount', 'Headcount should be a number of 2 or more.');
+      patch.event_headcount = n ? String(n) : '';
       saveSettings(store, patch);
+      // Lowering the headcount might mean everyone is already in.
+      maybeAutoDraw(store);
     }),
 
     'admin.viewPairings': admin(function (req, store) {
@@ -411,8 +463,45 @@ var SantaCore = (function () {
       return {
         pairings: store.read('Pairings')
           .filter(function (x) { return x.drawId === drawId; })
-          .map(function (x) { return { giver: name(x.giverId), receiver: name(x.receiverId) }; })
+          .map(function (x) {
+            return { giverId: x.giverId, receiverId: x.receiverId, giver: name(x.giverId), receiver: name(x.receiverId) };
+          })
       };
+    }),
+
+    /**
+     * Naughty mode: "giver should get receiver". Whoever had that receiver
+     * takes the giver's old match, so everyone still has exactly one person.
+     * The two givers whose match changed get a "Plot twist!" and a fresh reveal.
+     */
+    'admin.setPairing': admin(function (req, store) {
+      var drawId = getSettings(store).drawId;
+      if (!drawId) throw fail('not_drawn', 'Names haven’t been drawn yet.');
+      var all = store.read('Pairings');
+      var current = all.filter(function (x) { return x.drawId === drawId; });
+      var mine = find(current, function (x) { return x.giverId === req.giverId; });
+      var theirs = find(current, function (x) { return x.receiverId === req.receiverId; });
+      if (!mine || !theirs) throw fail('stale', 'The list changed since the draw. Re-draw first.');
+      if (req.giverId === req.receiverId) throw fail('self', 'Nobody can be their own Secret Santa.');
+      if (mine === theirs) return { changed: [] };
+      var oldReceiver = mine.receiverId;
+      if (theirs.giverId === oldReceiver) {
+        throw fail('self', 'That swap would make someone their own Secret Santa. Try a different person.');
+      }
+      mine.receiverId = req.receiverId;
+      theirs.receiverId = oldReceiver;
+      store.write('Pairings', all);
+
+      // Mark their earlier reveal as an old one: next visit shows a plot twist + new scratch card.
+      var changed = [mine.giverId, theirs.giverId];
+      store.write('Views', store.read('Views').map(function (v) {
+        if (v.drawId === drawId && changed.indexOf(v.participantId) >= 0) v.drawId = drawId + ':before';
+        return v;
+      }));
+      var banned = {};
+      store.read('Exclusions').forEach(function (e) { banned[pairKey(e.personA, e.personB)] = true; });
+      var breaksRule = [mine, theirs].some(function (x) { return banned[pairKey(x.giverId, x.receiverId)]; });
+      return { changed: changed, breaksRule: breaksRule };
     }),
 
     'admin.draw': admin(function (req, store) {

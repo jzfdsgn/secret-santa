@@ -15,6 +15,7 @@
   var pairings = null;     // only filled after a confirmed peek; never saved
   var search = '';
   var openPerson = null;
+  var naughty = false;     // naughty mode: pairings become editable
 
   FX.snowfall(document.getElementById('sky'));
   if (API.isMock) document.body.insertAdjacentHTML('beforeend', '<div class="mock-flag">Test mode</div>');
@@ -90,6 +91,16 @@
 
   // ---- Dashboard -----------------------------------------------------------
 
+  /** The one link everyone gets, for the group chat. */
+  function signUpLink() {
+    return new URL('index.html' + (API.isMock ? '?mock=1' : ''), location.href).href;
+  }
+
+  async function copyText(text, done) {
+    try { await navigator.clipboard.writeText(text); FX.toast(done); }
+    catch (err) { window.prompt('Copy this link:', text); }
+  }
+
   function linkFor(p) {
     // In test mode, links keep ?mock=1 so they open the test data instead of the real Sheet.
     return new URL('index.html?t=' + encodeURIComponent(p.token) + (API.isMock ? '&mock=1' : ''), location.href).href;
@@ -101,15 +112,14 @@
   }
 
   function render() {
-    UI.setProgress(state.participants.filter(function (p) { return p.submittedAt; }).length, state.participants.length);
+    UI.setProgress(state.progress.submitted, state.progress.total);
     app.innerHTML = statusHTML() + peopleHTML() + exclusionsHTML() + eventFormHTML() + pairingsHTML() + dangerHTML();
     bind();
   }
 
   function statusHTML() {
-    var ps = state.participants, d = state.draw;
-    var done = ps.filter(function (p) { return p.submittedAt; }).length;
-    var waiting = ps.filter(function (p) { return !p.submittedAt; });
+    var ps = state.participants, d = state.draw, prog = state.progress;
+    var done = ps.length;
     var html = '';
     if (d.error) html += UI.noticeHTML('cranberry', 'The draw got stuck', d.error);
     if (d.stale) {
@@ -117,23 +127,28 @@
         'Someone was added or removed. Once everyone has submitted, use Re-draw near the bottom of this page.');
     }
     var tone, title, sub, big = '';
-    if (!ps.length) {
-      tone = 'cream'; title = 'Let’s gather the elves'; sub = 'Add everyone below, including yourself. Then send each person their link.';
-    } else if (d.drawn) {
+    if (d.drawn) {
       tone = 'pine'; title = 'Names have been drawn!';
-      sub = 'Drawn ' + UI.formatDate(d.drawnAt) + '. Everyone can see their match on their link.';
-    } else if (waiting.length) {
-      tone = 'apricot'; big = done + '<span>/' + ps.length + '</span>'; title = 'elves are in';
-      sub = 'Waiting on ' + waiting.map(function (p) { return p.listName; }).join(', ') + '. Names get drawn automatically when the last one submits.';
+      sub = 'Drawn ' + UI.formatDate(d.drawnAt) + '. Everyone can see their match on their own page.';
+    } else if (!ps.length) {
+      tone = 'cream'; title = 'Let’s gather the elves';
+      sub = 'Copy the sign-up link and drop it in the family group chat. Fill it out yourself too!';
     } else {
-      tone = 'pine'; title = 'Everyone’s in!'; sub = 'Names will be drawn automatically, or you can draw now.';
+      tone = 'apricot'; big = done + (prog.total ? '<span>/' + prog.total + '</span>' : '');
+      title = done === 1 ? 'elf is in' : 'elves are in';
+      sub = prog.total
+        ? 'Names get drawn automatically when ' + prog.total + ' people have signed up. Or draw now if everyone’s in early.'
+        : 'When everyone’s in, draw names here. Or set a headcount below and names get drawn automatically.';
     }
-    var canDraw = !d.drawn && ps.length >= 2 && !waiting.length;
+    var canDraw = !d.drawn && ps.length >= 2;
     html += '<section class="block band status band-' + tone + '">' +
       (big ? '<div class="count">' + big + '</div>' : '') +
       '<h2>' + esc(title) + '</h2><p>' + esc(sub) + '</p>' +
-      (canDraw ? '<button class="btn secondary" id="draw-now">Draw names now</button>' : '') +
-      '</section>';
+      '<div class="row status-actions">' +
+        '<button class="btn' + (ps.length ? ' secondary' : '') + '" id="copy-signup">Copy sign-up link</button>' +
+        (navigator.share ? '<button class="link-btn" id="share-signup">Share…</button>' : '') +
+        (canDraw ? '<span class="spacer"></span><button class="btn" id="draw-now">Draw names now</button>' : '') +
+      '</div></section>';
     return html;
   }
 
@@ -142,28 +157,24 @@
     var q = search.trim().toLowerCase();
     var shown = ps.filter(function (p) { return !q || p.listName.toLowerCase().indexOf(q) >= 0; });
     var html = '<section class="block"><div class="block-head row"><h2>Participants</h2><span class="spacer"></span>' +
-      (ps.length ? '<span class="count-badge">' + ps.length + '</span>' : '') + '</div>' +
-      '<form id="add" class="field add-form"><label for="names">Add people</label>' +
-      '<p class="hint">One name per line. Paste the whole family at once if you like.</p>' +
-      '<textarea id="names" rows="3" placeholder="Grandma June&#10;Uncle Ray&#10;…" style="min-height:96px"></textarea>' +
-      '<button class="btn small">Add to the list</button></form>';
+      (ps.length ? '<span class="count-badge">' + ps.length + '</span>' : '') + '</div>';
+    if (!ps.length) html += '<p class="muted">Nobody yet. People show up here as soon as they send the form.</p>';
     if (ps.length > 6) {
       html += '<input type="search" id="search" placeholder="Search names…" value="' + esc(search) + '" aria-label="Search participants">';
     }
     html += '<ul class="people">' + shown.map(personHTML).join('') + '</ul>';
     if (ps.length) {
-      html += '<p class="muted" style="margin-top:16px">Each link is personal. Send it only to that person. ' +
-        'Opening someone else’s link would spoil their match for you.</p>';
+      html += '<p class="muted" style="margin-top:16px">“Copy link” copies that person’s private link, for when they’ve lost theirs. ' +
+        'Opening it yourself would spoil their match for you.</p>';
     }
     return html + '</section>';
   }
 
   function personHTML(p) {
     var open = openPerson === p.id;
-    var sub = p.submittedAt ? '<b>In</b> · ' + esc(UI.formatDate(p.submittedAt)) : 'Waiting';
-    if (p.answers && p.answers.displayName && p.answers.displayName !== p.listName) sub += ' · goes by “' + esc(p.answers.displayName) + '”';
+    var sub = 'Signed up ' + esc(UI.formatDate(p.submittedAt));
     return '<li class="person" data-id="' + esc(p.id) + '"><div class="person-row">' +
-      '<div class="who"><div class="nm"><span class="dot' + (p.submittedAt ? ' in' : '') + '"></span>' + esc(p.listName) + '</div>' +
+      '<div class="who"><div class="nm">' + esc(p.listName) + '</div>' +
       '<div class="sub">' + sub + '</div></div>' +
       '<button class="btn secondary small" data-act="copy" aria-label="Copy ' + esc(p.listName) + '’s link">Copy link</button>' +
       '<button class="icon-btn" data-act="toggle" aria-expanded="' + open + '" aria-label="More for ' + esc(p.listName) + '">' + icon(open ? 'close' : 'more_horiz') + '</button>' +
@@ -204,6 +215,9 @@
     return '<form class="block band band-cream" id="event"><div class="block-head"><h2>Gift exchange details</h2>' +
       '<p>Shown on everyone’s page.</p></div>' +
       '<div class="field"><label for="ev-budget">Budget</label><input type="text" id="ev-budget" value="' + esc(ev.budget) + '" placeholder="$40"></div>' +
+      '<div class="field"><label for="ev-headcount">Headcount<span class="opt">Optional</span></label>' +
+        '<p class="hint">How many people are playing, you included. Names get drawn automatically once this many sign up.</p>' +
+        '<input type="number" id="ev-headcount" inputmode="numeric" min="2" max="500" value="' + esc(ev.headcount) + '" placeholder="9"></div>' +
       '<div class="field"><label for="ev-note">Note to everyone</label><textarea id="ev-note" rows="1" placeholder="Wrap it fancy!">' + esc(ev.note) + '</textarea></div>' +
       '<button class="btn small">Save details</button></form>';
   }
@@ -212,11 +226,21 @@
     if (!state.draw.drawn) return '';
     var html = '<section class="block"><div class="block-head"><h2>The pairings</h2>';
     if (pairings) {
-      html += '<p>Only visible until you leave or hide them.</p></div>' +
-        '<ul class="pairs">' + pairings.map(function (x) {
-          return '<li><span>' + esc(x.giver) + '</span>' + icon('arrow_forward') + '<span>' + esc(x.receiver) + '</span></li>';
+      html += '<p>' + (naughty
+        ? 'Naughty mode: pick a new match for anyone. Whoever had that person takes their old match.'
+        : 'Only visible until you leave or hide them.') + '</p></div>' +
+        '<ul class="pairs' + (naughty ? ' naughty' : '') + '">' + pairings.map(function (x) {
+          var right = naughty
+            ? '<select data-giver="' + esc(x.giverId) + '" aria-label="' + esc(x.giver) + ' is Secret Santa for">' +
+                state.participants.filter(function (p) { return p.id !== x.giverId; }).map(function (p) {
+                  return '<option value="' + esc(p.id) + '"' + (p.id === x.receiverId ? ' selected' : '') + '>' + esc(p.listName) + '</option>';
+                }).join('') + '</select>'
+            : '<span>' + esc(x.receiver) + '</span>';
+          return '<li><span>' + esc(x.giver) + '</span>' + icon('arrow_forward') + right + '</li>';
         }).join('') + '</ul>' +
-        '<div class="row" style="margin-top:20px"><button class="btn secondary small" id="hide">Hide them again</button></div>';
+        '<div class="row" style="margin-top:20px"><button class="btn secondary small" id="hide">Hide them again</button>' +
+        '<span class="spacer"></span><button class="link-btn' + (naughty ? '' : ' danger') + '" id="naughty">' +
+          (naughty ? 'Done being naughty' : 'Naughty mode…') + '</button></div>';
     } else {
       html += '<p>Hidden so you can be surprised too. Only peek if you really need to fix something.</p></div>' +
         '<button class="btn secondary small" id="peek">Peek at pairings…</button>';
@@ -244,13 +268,9 @@
       catch (e) { busy(this, false); }
     };
 
-    q('add').onsubmit = async function (e) {
-      e.preventDefault();
-      var names = q('names').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-      if (!names.length) return;
-      var btn = this.querySelector('button'); busy(btn, true);
-      try { await act('admin.addParticipants', { names: names }); render(); FX.toast('Added ' + names.length + (names.length === 1 ? ' person' : ' people'), 'person_add'); }
-      catch (err) { busy(btn, false); }
+    q('copy-signup').onclick = function () { copyText(signUpLink(), 'Sign-up link copied. Paste it in the group chat!'); };
+    if (q('share-signup')) q('share-signup').onclick = function () {
+      navigator.share({ title: 'Secret Santa', text: 'Join our family Secret Santa!', url: signUpLink() }).catch(function () {});
     };
 
     if (q('search')) q('search').oninput = function () {
@@ -268,8 +288,7 @@
         if (!b) return;
         var a = b.dataset.act;
         if (a === 'copy') {
-          try { await navigator.clipboard.writeText(linkFor(p)); FX.toast('Copied ' + p.listName + '’s link', 'content_copy'); }
-          catch (err) { window.prompt('Copy this link:', linkFor(p)); }
+          copyText(linkFor(p), 'Copied ' + p.listName + '’s private link');
         } else if (a === 'share') {
           navigator.share({ title: 'Secret Santa', text: 'Your Secret Santa link (just for you!)', url: linkFor(p) }).catch(function () {});
         } else if (a === 'toggle') {
@@ -281,7 +300,7 @@
           try { await act('admin.renameParticipant', { id: id, name: name }); render(); FX.toast('Renamed', 'edit'); } catch (err) { busy(b, false); }
         } else if (a === 'remove') {
           var ok = await UI.confirmDialog('Remove ' + p.listName + '?',
-            'Their answers will be deleted and their link will stop working.' + (state.draw.drawn ? ' Since names were already drawn, you’ll need to re-draw.' : ''),
+            'Their answers will be deleted and their private link will stop working.' + (state.draw.drawn ? ' Since names were already drawn, you’ll need to re-draw.' : ''),
             'Remove', true);
           if (!ok) return;
           try { await act('admin.removeParticipant', { id: id }); openPerson = null; render(); FX.toast('Removed ' + p.listName, 'person_remove'); } catch (err) { /* toast shown */ }
@@ -312,7 +331,7 @@
       var btn = this.querySelector('button'); busy(btn, true);
       try {
         await act('admin.saveEvent', { event: {
-          budget: q('ev-budget').value, note: q('ev-note').value
+          budget: q('ev-budget').value, headcount: q('ev-headcount').value, note: q('ev-note').value
         } });
         render(); FX.toast('Details saved', 'save');
       } catch (err) { busy(btn, false); }
@@ -324,21 +343,55 @@
       if (!ok) return;
       try { var res = await act('admin.viewPairings'); pairings = res.pairings; render(); } catch (err) { /* toast shown */ }
     };
-    if (q('hide')) q('hide').onclick = function () { pairings = null; render(); };
+    if (q('hide')) q('hide').onclick = function () { pairings = null; naughty = false; render(); };
+
+    if (q('naughty')) q('naughty').onclick = async function () {
+      if (!naughty) {
+        var ok = await UI.confirmDialog('Turn on naughty mode?',
+          'You’ll be able to hand-pick who buys for whom. Anyone whose match changes sees a “Plot twist!” and a fresh scratch card.',
+          'Let me be naughty');
+        if (!ok) return;
+      }
+      naughty = !naughty; render();
+    };
+
+    app.querySelectorAll('select[data-giver]').forEach(function (sel) {
+      sel.onchange = async function () {
+        var giverId = sel.dataset.giver, receiverId = sel.value;
+        var mine = pairings.find(function (x) { return x.giverId === giverId; });
+        var theirs = pairings.find(function (x) { return x.receiverId === receiverId; });
+        if (theirs && theirs.giverId === mine.receiverId) {
+          // The swap would hand that person their own name. Stop before asking.
+          sel.value = mine.receiverId;
+          return FX.toast('That would make ' + theirs.giver + ' their own Secret Santa. Pick someone else.', 'error');
+        }
+        var ok = await UI.confirmDialog('Make this switch?',
+          mine.giver + ' will now buy for ' + nameOf(receiverId) + '. ' +
+          (theirs ? theirs.giver + ', who had ' + nameOf(receiverId) + ', will buy for ' + mine.receiver + ' instead. ' : '') +
+          'Both get a “Plot twist!” next time they look.', 'Switch them');
+        if (!ok) { sel.value = mine.receiverId; return; }
+        try {
+          var res = await act('admin.setPairing', { giverId: giverId, receiverId: receiverId });
+          var fresh = await act('admin.viewPairings');
+          pairings = fresh.pairings; render();
+          FX.toast(res.breaksRule ? 'Switched. Heads up: this breaks a “never pair” rule.' : 'Switched! Ho ho ho.');
+        } catch (err) { sel.value = mine.receiverId; }
+      };
+    });
 
     if (q('redraw')) q('redraw').onclick = async function () {
       var ok = await UI.confirmDialog('Re-draw everyone?',
         'Every match may change, including people who already started shopping. Everyone sees a “Plot twist!” note next time they open their link.',
         'Re-draw', true);
       if (!ok) return;
-      try { await act('admin.draw'); pairings = null; render(); FX.confetti(); FX.toast('Fresh names drawn!', 'shuffle'); } catch (err) { /* toast shown */ }
+      try { await act('admin.draw'); pairings = null; naughty = false; render(); FX.confetti(); FX.toast('Fresh names drawn!', 'shuffle'); } catch (err) { /* toast shown */ }
     };
 
-    q('signout').onclick = function () { saveSession(null); pairings = null; start(); };
+    q('signout').onclick = function () { saveSession(null); pairings = null; naughty = false; start(); };
 
     q('reset').onclick = async function () {
       var ok = await UI.confirmDialog('Start over?',
-        'This deletes every participant, answer, exclusion and pairing. Everyone’s links stop working. Your passcode stays. This can’t be undone.',
+        'This deletes every participant, answer, exclusion and pairing. Everyone’s private links stop working; the sign-up link keeps working. Your passcode stays. This can’t be undone.',
         'Delete everything', true);
       if (!ok) return;
       try { await act('admin.startOver'); pairings = null; render(); FX.toast('Fresh start!', 'restart_alt'); } catch (err) { /* toast shown */ }

@@ -52,8 +52,9 @@
   function setProgress(done, total) {
     var bar = document.getElementById('progress');
     if (!bar) return;
-    bar.hidden = !total;
-    if (!total) return;
+    // Nothing to show before anyone's on the list, or once everyone is in.
+    bar.hidden = !total || done >= total;
+    if (bar.hidden) return;
     bar.setAttribute('aria-valuemax', total);
     bar.setAttribute('aria-valuenow', done);
     bar.setAttribute('aria-valuetext', done + ' of ' + total + ' elves checked in');
@@ -65,6 +66,25 @@
   function noticeHTML(tone, title, text, extra) {
     return '<section class="block band tight notice band-' + tone + '"><h2>' + esc(title) + '</h2>' +
       (text ? '<p>' + esc(text) + '</p>' : '') + (extra || '') + '</section>';
+  }
+
+  /**
+   * Shrink a big display name until it fits on one line. If it still won't fit
+   * at the smallest size, let it break between words (never mid-word).
+   */
+  function fitText(el, min) {
+    min = min || 24;
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'nowrap';
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    var box = el.parentElement;
+    var room = function () { return el.scrollWidth <= Math.min(el.clientWidth || Infinity, box.clientWidth - pad(box)); };
+    while (!room() && size > min) { size -= 2; el.style.fontSize = size + 'px'; }
+    if (!room()) el.style.whiteSpace = 'normal';
+  }
+  function pad(el) {
+    var cs = getComputedStyle(el);
+    return parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   }
 
   function loadingHTML(text) {
@@ -98,7 +118,7 @@
   }
 
   window.SantaUI = {
-    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML, eventInnerHTML: eventInnerHTML, setProgress: setProgress, noticeHTML: noticeHTML,
+    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML, eventInnerHTML: eventInnerHTML, setProgress: setProgress, fitText: fitText, noticeHTML: noticeHTML,
     loadingHTML: loadingHTML, loadingLine: loadingLine, confirmDialog: confirmDialog
   };
 })();

@@ -9,12 +9,12 @@ A small, whimsical Secret Santa site. Everyone gets a personal link where they f
 ## Running it each year
 
 1. Open the organizer page and sign in with your passcode. The first visit asks you to create one.
-2. Add everyone's names, including yours.
-3. Add any "never pair these" couples, plus the budget, date and location.
-4. Tap **Copy link** next to each name to copy that person’s link, then text or email it to them. Each link is personal, so opening someone else's link will spoil their match for you.
-5. Wait. The page shows who's still missing. When the last person submits, names are drawn by themselves.
-6. If someone drops out or joins late, use **Re-draw** at the bottom of the organizer page.
-7. Next year, choose **Start over** to wipe everything except your passcode.
+2. Fill in the gift exchange details: budget, a note, and (optional) the **headcount**. With a headcount, names are drawn automatically once that many people sign up. Without one, you tap **Draw names now** yourself.
+3. Tap **Copy sign-up link** and paste it in the family group chat. Everyone uses the same link. Fill it out yourself too.
+4. Each person's phone remembers them after they send the form, and their page shows a private link for other devices. If someone loses theirs, tap **Copy link** next to their name.
+5. Add any "never pair these" couples once they've signed up (before the draw).
+6. If someone drops out or joins late, use **Re-draw** at the bottom of the organizer page. To hand-pick a match, peek at the pairings and turn on **Naughty mode**. Only the two people affected get a "Plot twist!".
+7. Next year, choose **Start over** to wipe everything except your passcode. The sign-up link stays the same.
 
 ## How it's built
 

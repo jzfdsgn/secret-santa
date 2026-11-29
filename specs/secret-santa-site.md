@@ -42,13 +42,13 @@ Pairings can't be fully hidden from the Sheet's owner. Storing them on their own
 
 ## 3. Links and identity
 
-- **One personal link per person:** `…/secret-santa/?t=<token>`. The token is long and random (unguessable), so it works as the person's key.
-- The same link changes with the stage:
-  1. **Before they submit:** the form.
-  2. **After they submit, before the draw:** the waiting screen.
-  3. **After the draw:** the reveal and their match's answers.
-- Opening a link with a missing or invalid token shows a friendly "This sleigh took a wrong turn" page.
-- The organizer can open everyone's links (they send them). This is part of the honor system.
+- **One shared sign-up link** for the group chat: `…/secret-santa/`. Anyone with it can fill out the form (open sign-up). There's no list prepared in advance.
+- Sending the form creates that person's spot and a long, random **private code** (token). Their device remembers it (browser storage), so the shared link opens straight to their own page next time. The address bar switches to their **private link** `…/secret-santa/?t=<token>`, and their page offers "Copy my link" for other devices.
+- Names must be unique (ignoring capitals). A duplicate gets "Someone named X already signed up… add a last initial." This also stops accidental double sign-ups.
+- "Not Pam? Sign up" on someone's page makes a shared phone or tablet forget them and opens the blank form.
+- The private link moves through the stages: waiting → reveal.
+- Opening a private link with an invalid code shows "This sleigh took a wrong turn" with a button to the sign-up form. If a *remembered* code stops working (removed, or Start over), the page quietly forgets it and shows the form.
+- The organizer can copy anyone's private link from Santa HQ (for people who lose theirs). This is part of the honor system.
 
 ## 4. Participant experience
 
@@ -57,7 +57,7 @@ Field labels are draft wording that we'll tune with the style guide.
 
 | Field | Required | Notes |
 |---|---|---|
-| Name | ✅ | Prefilled from the organizer's list and **editable**. People can change it to a nickname, and their giver sees this name. |
+| Name | ✅ | The name their giver sees, and their name on the organizer's list. Must be unique. |
 | Favorite colors | ✅ | |
 | Favorite place to shop (online or in person) | ✅ | |
 | Favorite restaurants | ✅ | |
@@ -75,7 +75,7 @@ Field labels are draft wording that we'll tune with the style guide.
 - **Editing:** people can change their answers at any time, even after the draw, using an "Edit my answers" button on their page. Their giver always sees the latest version.
 
 ### 4.2 Waiting view (submitted, not all in yet)
-- Progress shown without names, e.g. "12 of 18 elves have checked in," with a playful progress bar.
+- Progress shown without names, e.g. "12/18 elves have checked in," plus a full-width striped progress strip under the header. Without a headcount there's no total, so it shows "12" and no strip. The strip disappears once everyone is in.
 - Event details (budget and a note).
 - Their own answers, with an Edit button.
 
@@ -84,27 +84,29 @@ Field labels are draft wording that we'll tune with the style guide.
 - **Accessibility fallback:** a "Tap to reveal" button. Under reduced-motion settings (an operating-system setting that turns down animation), the reveal becomes a simple fade.
 - **Later views:** the match is shown right away, with a "Replay reveal" button.
 - Below the reveal:
-  - **Their match's answers**, laid out as readable cards for shopping.
+  - **Their match's answers**, in the same label/value rows as "Your answers". The reveal itself sits on the green band.
   - Event details.
-  - Their own answers (collapsed), with Edit.
-- **After a re-draw:** a banner says "Plot twist! The elves reshuffled. Here's your new match," and the scratch-off plays again.
+  - Their own answers, with Edit, and their private link.
+- **After a re-draw or a naughty-mode switch:** a banner says "Plot twist! The elves reshuffled. Here's your new match," and the scratch-off plays again.
 
 ## 5. Organizer (admin) experience
 
 - The admin page lives at `…/secret-santa/admin.html` and asks for a **passcode**. Apps Script checks the passcode and returns a session key that lasts for a while, so the organizer isn't asked on every screen.
 - **Setup**
-  - Enter or edit the participant list (names). This creates the tokens.
-  - Enter exclusion pairs (couples or households) by picking two names.
-  - Event details: budget and a free-text note (shown like a pull quote).
+  - **Copy sign-up link** (or Share…) to paste in the group chat.
+  - Event details: budget, an optional **headcount**, and a free-text note (shown like a pull quote).
+  - Enter exclusion pairs (couples or households) by picking two names, once people have signed up.
 - **Tracking**
-  - A list of every participant showing submitted ✓ or pending, with a **Copy link** button. The list is searchable, since there are 15–20 people.
+  - A list of everyone who has signed up, with a **Copy link** button for their private link. People can be renamed or removed (e.g. a duplicate). The list is searchable, since there are 15–20 people.
   - The organizer can see everyone's *answers*, which is harmless. The page never shows *who drew whom* unless the organizer asks.
 - **Draw**
-  - **Automatic:** the last person on the list to submit triggers the draw on the server.
-  - The status shows "Waiting on N people," then "Names drawn on Dec 3 ✨."
+  - **Automatic, if a headcount is set:** the sign-up that reaches the headcount triggers the draw on the server.
+  - **By hand:** "Draw names now" whenever 2 or more people are in.
+  - The status shows "5/9 elves are in," then "Names have been drawn!"
 - **View pairings:** a button that requires confirmation ("This will spoil the surprise for you. Are you sure?"). Nobody is notified when the organizer looks. The pairings are shown only for that screen and aren't saved in the browser.
 - **Re-draw:** used when someone drops out or joins. It's a button with a strong warning that every match may change. It runs a new draw with a new `drawId`. Anyone who had already seen their match gets the "Plot twist" notice.
-  - If someone is added after the draw, the organizer adds them, sends their link and presses Re-draw once that person has submitted. A re-draw never runs automatically after the first draw.
+  - Someone who signs up after the draw sees "Making room at the table" until the organizer presses Re-draw. A re-draw never runs automatically after the first draw.
+- **Naughty mode:** after peeking, the organizer can turn on naughty mode (with a confirm) and pick a new match for any giver. Whoever had that person takes the giver's old match, so everyone still has exactly one. Switches that would give someone their own name are blocked, and a switch that breaks a "never pair" rule is allowed with a warning. Only the two givers whose match changed get the "Plot twist!" and a fresh scratch card.
 
 ## 6. Draw rules
 

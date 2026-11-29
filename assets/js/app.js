@@ -1,13 +1,30 @@
 /**
- * Participant page. One personal link (?t=…) moves through three stages:
- *   form → waiting (until everyone's in) → matched (the reveal)
+ * Participant page. Everyone opens the same shared link and fills out the form.
+ * Sending it creates their spot and a private code (token). This device
+ * remembers the code, and the page shows a private link (?t=…) for other devices.
+ * From then on the page moves through: waiting → matched (the reveal).
  */
 (function () {
   var UI = window.SantaUI, FX = window.SantaFX, API = window.SantaAPI;
   var esc = UI.esc, icon = UI.icon;
 
   // Forgive a stray second "?" (e.g. "?t=abc?mock=1") by cutting the code off there.
-  var token = (new URLSearchParams(location.search).get('t') || '').split('?')[0].trim();
+  var urlToken = (new URLSearchParams(location.search).get('t') || '').split('?')[0].trim();
+  // Test mode keeps its own memory so it never mixes with the real one.
+  var MEMORY = 'santa-me' + (API.isMock ? '-test' : '');
+  var token = urlToken || remembered();
+  if (urlToken) remember(urlToken);
+
+  function remembered() { try { return localStorage.getItem(MEMORY) || ''; } catch (e) { return ''; } }
+  function remember(t) { try { if (t) localStorage.setItem(MEMORY, t); else localStorage.removeItem(MEMORY); } catch (e) { /* private mode */ } }
+
+  /** This person's private link (keeps test mode on in test mode). */
+  function privateLink() {
+    return new URL('index.html?t=' + encodeURIComponent(token) + (API.isMock ? '&mock=1' : ''), location.href).href;
+  }
+  function signUpLink() {
+    return new URL('index.html' + (API.isMock ? '?mock=1' : ''), location.href).href;
+  }
   var app = document.getElementById('app');
   var titleEl = document.getElementById('title');
   var ledeEl = document.getElementById('lede');
@@ -32,7 +49,16 @@
   async function load() {
     app.innerHTML = UI.loadingHTML(UI.loadingLine());
     try {
-      view = await API.call('participant.get', { token: token });
+      if (token) {
+        try {
+          view = await API.call('participant.get', { token: token });
+        } catch (e) {
+          // A remembered code that no longer works (removed, or a fresh year): start fresh.
+          if (e.code !== 'bad_link' || urlToken) throw e;
+          remember(''); token = '';
+        }
+      }
+      if (!token) view = await API.call('participant.welcome');
       render();
     } catch (e) {
       renderError(e);
@@ -40,13 +66,10 @@
   }
 
   function renderError(e) {
-    if (e.code === 'bad_link' && API.isMock) {
-      setHeader('Test mode', '');
-      app.innerHTML = '<section class="block"><p class="lead">Test links come from the test version of Santa HQ. Add a few pretend people there, then copy one of their links.</p>' +
-        '<p style="margin-top:24px"><a class="btn" href="admin.html?mock=1">Open test Santa HQ</a></p></section>';
-    } else if (e.code === 'bad_link') {
+    if (e.code === 'bad_link') {
       setHeader('This sleigh took a wrong turn', '');
-      app.innerHTML = '<section class="block"><p class="lead">' + esc(e.message) + ' Double-check the link you were sent, or ask the organizer for a fresh one.</p></section>';
+      app.innerHTML = '<section class="block"><p class="lead">' + esc(e.message) + ' Double-check the link, or ask the organizer for yours.</p>' +
+        '<p style="margin-top:24px"><a class="btn" href="' + esc(signUpLink()) + '">Go to sign-up</a></p></section>';
     } else {
       setHeader('Uh oh, a snow delay', '');
       app.innerHTML = '<section class="block"><p class="lead">' + esc(e.message || 'Something went wrong.') +
@@ -57,7 +80,7 @@
 
   function render() {
     UI.setProgress(view.progress.submitted, view.progress.total);
-    if (editing || view.stage === 'form') return renderForm();
+    if (!token || editing) return renderForm();
     if (view.stage === 'waiting') return renderWaiting();
     return renderMatched();
   }
@@ -65,10 +88,11 @@
   // ---- Form ----------------------------------------------------------------
 
   function renderForm() {
-    var isEdit = !!view.me;
-    var values = view.me || { displayName: view.listName };
+    var isEdit = !!token;
+    var values = view.me || {};
     if (isEdit) setHeader('Update your list', 'Your Secret Santa always sees your latest answers.');
-    else setHeader('Hi ' + firstName(view) + '!', 'Tell your Secret Santa what makes you merry. It only takes a few minutes.');
+    else if (view.drawn) setHeader('Ho ho hello!', 'Names were already drawn, but there’s still room. Fill this out and the organizer will fit you in.');
+    else setHeader('Ho ho hello!', 'Tell your Secret Santa what makes you merry. It only takes a few minutes.');
 
     var html = '<form id="form" novalidate>';
     var open = false;
@@ -111,6 +135,9 @@
     autogrow(form);
     var cancel = document.getElementById('cancel');
     if (cancel) cancel.onclick = function () { editing = false; render(); window.scrollTo(0, 0); };
+    if (!isEdit) form.elements.displayName.addEventListener('input', function () {
+      document.getElementById('f-displayName-err').textContent = 'Your Santa needs this one!';
+    });
   }
 
   /** Let textareas grow with their text (some browsers can't do this in CSS yet). */
@@ -142,11 +169,19 @@
     if (firstBad) { firstBad.focus(); firstBad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
 
     var btn = document.getElementById('send');
-    var wasEdit = !!view.me;
+    var wasEdit = !!token;
     btn.disabled = true;
     btn.textContent = wasEdit ? 'Saving…' : 'Sending…';
     try {
-      view = await API.call('participant.submit', { token: token, answers: answers });
+      if (wasEdit) {
+        view = await API.call('participant.submit', { token: token, answers: answers });
+      } else {
+        view = await API.call('participant.join', { answers: answers });
+        token = view.token;
+        remember(token);
+        // Put the private code in the address bar so bookmarking this page just works.
+        history.replaceState(null, '', privateLink());
+      }
       editing = false;
       window.scrollTo(0, 0);
       if (wasEdit) {
@@ -156,12 +191,19 @@
         await FX.celebrate(null, "You're the last elf in!", 'Everyone has checked in, so names have been drawn. Time to find out who you got…', 3400);
         render();
       } else {
-        await FX.celebrate(null, 'Your list is off to the North Pole!', 'Names get drawn as soon as everyone has checked in. Come back to this same link to see who you got.');
+        await FX.celebrate(null, 'Your list is off to the North Pole!', 'Names get drawn once everyone has checked in. Come back to this page to see who you got.');
         render();
       }
     } catch (err) {
       btn.disabled = false;
       btn.textContent = 'Try again';
+      if (err.code === 'name_taken') {
+        var nameEl = form.elements.displayName;
+        nameEl.closest('.field').classList.add('invalid');
+        document.getElementById('f-displayName-err').textContent = err.message;
+        nameEl.focus(); nameEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
       FX.toast(err.message || 'That didn’t go through. Try again?', 'error');
     }
   }
@@ -171,12 +213,24 @@
   function mineHTML() {
     return '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' +
       UI.answersHTML(view.me, { thin: true }) +
-      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>';
+      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' +
+      '<section class="block private-link"><h3>Your private link</h3>' +
+        '<p class="muted">This phone remembers you. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
+        '<div class="row"><button class="btn secondary small" id="copy-mine">Copy my link</button>' +
+        '<span class="spacer"></span><button class="link-btn" id="not-me">Not ' + esc(firstName(view)) + '? Sign up</button></div>' +
+      '</section>';
   }
 
   function bindEdit() {
     var b = document.getElementById('edit');
     if (b) b.onclick = function () { editing = true; render(); window.scrollTo(0, 0); };
+    var c = document.getElementById('copy-mine');
+    if (c) c.onclick = async function () {
+      try { await navigator.clipboard.writeText(privateLink()); FX.toast('Copied! Save it somewhere safe.'); }
+      catch (e) { window.prompt('Copy your private link:', privateLink()); }
+    };
+    var n = document.getElementById('not-me');
+    if (n) n.onclick = function () { remember(''); location.href = signUpLink(); };
   }
 
   function renderWaiting() {
@@ -191,8 +245,8 @@
     app.innerHTML =
       '<section class="block band band-cream checkin' + (details ? ' split' : '') + '">' +
         '<div class="checkin-count">' +
-          '<div class="count">' + p.submitted + '<span>/' + p.total + '</span></div>' +
-          '<p class="count-label">elves have checked in</p>' +
+          '<div class="count">' + p.submitted + (p.total ? '<span>/' + p.total + '</span>' : '') + '</div>' +
+          '<p class="count-label">' + (p.submitted === 1 ? 'elf has' : 'elves have') + ' checked in</p>' +
           '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
           'Bookmark this page. Your match will show up right here.</p>' +
         '</div>' +
@@ -212,7 +266,7 @@
     if (view.plotTwist) {
       html += UI.noticeHTML('apricot', 'Plot twist!', 'The elves reshuffled the names. Here’s your new match.');
     }
-    html += '<section class="block reveal" id="reveal">';
+    html += '<section class="block band band-pine reveal" id="reveal">';
     if (reveal) {
       html += '<div class="kicker">You are the Secret Santa for…</div>' +
         '<div class="scratch" id="scratch"><div class="under">' +
@@ -225,12 +279,22 @@
     html += '</section><div id="after"></div>';
     app.innerHTML = html;
 
+    fitNames();
     if (reveal) {
       var card = window.SantaScratch(document.getElementById('scratch'), function () { onRevealed(replay); });
       document.getElementById('tap').onclick = function () { card.reveal(); };
     } else {
       showAfter(false);
     }
+  }
+
+  /** Keep the big match name on one line (re-run once the display font has loaded). */
+  function fitNames() {
+    var run = function () {
+      document.querySelectorAll('.scratch .name, .match-name').forEach(function (el) { UI.fitText(el, 24); });
+    };
+    run();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
   }
 
   function revealedHeadHTML(m, animate) {
@@ -251,14 +315,15 @@
     }
     setTimeout(function () {
       document.getElementById('reveal').innerHTML = revealedHeadHTML(view.match, true);
+      fitNames();
       showAfter(true);
     }, 900);
   }
 
   function showAfter(animate) {
     document.getElementById('after').innerHTML =
-      '<section class="block band band-pine"><div class="block-head"><h2>' + esc(view.match.displayName) + '’s wishlist clues</h2></div>' +
-        UI.answersHTML(view.match, { skipName: true, animate: animate }) + '</section>' +
+      '<section class="block"><div class="block-head"><h2>' + esc(view.match.displayName) + '’s wishlist clues</h2></div>' +
+        UI.answersHTML(view.match, { skipName: true, thin: true, animate: animate }) + '</section>' +
       UI.eventHTML(view.event) + mineHTML();
     document.getElementById('replay').onclick = function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -109,6 +109,7 @@ body {
 h1, h2, h3, .display {
   font-family: var(--font-display); font-weight: 400; margin: 0;
   line-height: 1.2; letter-spacing: 0; text-wrap: balance;
+  overflow-wrap: break-word; /* a very long name never runs off the screen */
 }
 h1 { font-size: var(--display-xl); line-height: 1.14; }
 h2 { font-size: var(--display-m); }
@@ -155,7 +156,7 @@ b, strong { font-weight: 600; }
   padding: 9px 14px 8px; border-radius: var(--r-pill);
   transform: rotate(-3deg);
 }
-.sky h1 { color: var(--apricot-500); margin-top: var(--s5); max-width: 12ch; }
+.sky h1 { color: var(--apricot-500); margin-top: var(--s5); max-width: 12ch; line-height: 1.4; }
 .sky .lede { margin-top: var(--s4); max-width: 34ch; font-size: var(--body-l); color: var(--cream-500); }
 .sky .lede:empty { display: none; }
 
@@ -264,7 +265,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
 .band-cream .field .hint { color: var(--slate-700); }
 
 /* Underlined inputs, as in the style tile */
-input[type="text"], input[type="password"], input[type="date"], input[type="search"], textarea, select {
+input[type="text"], input[type="password"], input[type="number"], input[type="search"], textarea, select {
   display: block; width: 100%;
   font: 400 var(--body-m)/24px var(--font-body); /* 16px stops iOS from zooming in */
   color: var(--midnight);
@@ -354,6 +355,7 @@ input:focus, textarea:focus, select:focus {
 .answer { padding: var(--s4) 0; border-top: 2px solid currentColor; }
 .answer:last-child { border-bottom: 2px solid currentColor; }
 .answer .kicker { opacity: .9; }
+.answers.thin .kicker { color: var(--slate-600); }
 .answer .value {
   margin-top: var(--s1); font: 500 var(--body-l)/1.45 var(--font-body);
   white-space: pre-wrap; overflow-wrap: anywhere;
@@ -367,6 +369,9 @@ input:focus, textarea:focus, select:focus {
 
 .reveal { text-align: center; }
 .reveal .kicker { color: var(--cranberry-500); }
+.reveal.band-pine .kicker { color: var(--midnight); }
+.reveal.band-pine .match-name { color: var(--midnight); }
+.reveal.band-pine .scratch-hint { color: var(--midnight); }
 .scratch {
   position: relative; margin: var(--s6) auto var(--s5); max-width: 340px; aspect-ratio: 4 / 3;
   border: 2px solid var(--midnight); border-radius: var(--r-l); overflow: hidden;
@@ -377,17 +382,16 @@ input:focus, textarea:focus, select:focus {
 }
 .scratch .under { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s5); }
 .scratch .under .name {
-  font: 400 var(--display-l)/1.05 var(--font-display); color: var(--cranberry-500);
-  overflow-wrap: anywhere; text-wrap: balance;
+  width: 100%; white-space: nowrap;
+  font: 400 var(--display-l)/1.15 var(--font-display); color: var(--cranberry-500);
 }
 .scratch canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; transition: opacity .6s ease; }
 .scratch canvas.cleared { opacity: 0; pointer-events: none; }
 .scratch-hint { color: var(--text-muted); font-size: var(--body-s); }
 
 .match-name {
-  display: inline-block; margin: var(--s3) 0 var(--s4);
-  font: 400 var(--display-l)/1.05 var(--font-display); color: var(--cranberry-500);
-  overflow-wrap: anywhere; text-wrap: balance;
+  display: inline-block; max-width: 100%; white-space: nowrap; margin: var(--s3) 0 var(--s4);
+  font: 400 var(--display-l)/1.15 var(--font-display); color: var(--cranberry-500);
   padding-bottom: 18px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 6c5 0 5-4 10-4s5 8 10 8 5-8 10-8 5 4 10 4' fill='none' stroke='%23FFA85B' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x left bottom / 40px 12px;
 }
@@ -508,6 +512,12 @@ dialog .row { margin-top: var(--s8); justify-content: flex-end; }
 .grid-2 { display: grid; gap: 0 var(--s6); grid-template-columns: 1fr 1fr; }
 @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
 
+.pairs.naughty li { flex-wrap: nowrap; }
+.pairs.naughty li > span:first-child { flex: 0 0 34%; overflow-wrap: anywhere; } /* names line up in one column */
+.pairs.naughty select { flex: 1; min-width: 0; width: auto; margin-top: 0; padding-block: 6px; }
+.status .status-actions { margin-top: var(--s6); }
+.status .status-actions .btn { margin-top: 0; }
+.private-link p { margin: var(--s2) 0 var(--s4); max-width: 52ch; }
 .subsection { margin-top: var(--s10); padding-top: var(--s8); border-top: 2px solid var(--midnight); }
 .subsection p { margin: var(--s2) 0 var(--s5); }
 
