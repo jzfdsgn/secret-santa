@@ -28,6 +28,7 @@
   var app = document.getElementById('app');
   var titleEl = document.getElementById('title');
   var ledeEl = document.getElementById('lede');
+  var skyActions = document.getElementById('sky-actions');
 
   var view = null;     // latest data from the server
   var editing = false; // showing the form to edit answers
@@ -38,6 +39,7 @@
   function setHeader(title, lede) {
     titleEl.textContent = title;
     ledeEl.textContent = lede || '';
+    skyActions.innerHTML = '';
     document.title = title + ' · Secret Santa';
   }
 
@@ -213,8 +215,10 @@
 
   // ---- Waiting -------------------------------------------------------------
 
-  function notMeHTML() {
-    return '<button class="link-btn" id="not-me">Not ' + esc((view.me && view.me.displayName) || firstName(view)) + '? Sign up</button>';
+  /** "Not you?" for a shared phone. In the header the name is right above it, so it just says "you". */
+  function notMeHTML(inHeader) {
+    var who = inHeader ? 'you' : esc((view.me && view.me.displayName) || firstName(view));
+    return '<button class="link-btn" id="not-me">Not ' + who + '? Answer your own questions</button>';
   }
 
   /** Your answers. With linkAbove, the private link is already shown higher up, so only "Not you?" stays here. */
@@ -260,6 +264,7 @@
       setHeader('You’re on the list, ' + ((view.me && view.me.displayName) || 'elf') + '!',
         'Names get drawn and paired up when everyone finishes. Need to tweak something? Edit your answers below.');
     }
+    skyActions.innerHTML = notMeHTML(true);
     var details = UI.eventInnerHTML(view.event);
     app.innerHTML =
       '<section class="block band band-cream checkin' + (details ? ' split' : '') + '">' +
@@ -270,13 +275,11 @@
               '<p class="count-label">' + (p.submitted === 1 ? 'elf has' : 'elves have') + ' checked in</p>' +
               '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
               'Bookmark this page. Your match will show up right here.</p>' +
-              '<div class="row checkin-actions">' + notMeHTML() + '</div>' +
             '</div>'
           // Open sign-up (no total to count toward): lead with saving the private link instead.
           : '<div class="checkin-count bookmark"><div class="block-head"><h2>Bookmark this page</h2></div>' +
-              '<p class="lead">Your match will show up right here. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
-              '<div class="row checkin-actions"><button class="btn secondary small" id="copy-mine">Copy my link</button>' +
-                notMeHTML() + '</div>' +
+              '<p class="lead">Your match will show up right here. Save this link, it’s just for you so don’t share it.</p>' +
+              '<button class="btn secondary small" id="copy-mine">Copy my link</button>' +
             '</div>') +
         (details ? '<div class="checkin-details">' + details + '</div>' : '') +
       // "Not you?" now lives up top, so it's left out of the sections below.

@@ -68,9 +68,9 @@
   /* Sizes are in rem, so they follow the person's browser text-size setting
      (1rem = 16px at the default). The big display sizes are also capped by
      screen width (vw) so a long word can't run off a phone at large text. */
-  --display-xl: min(clamp(2.75rem, 13vw, 5rem), 14vw);    /* page headline */
+  --display-xl: min(clamp(2.375rem, 11.5vw, 4.25rem), 12.5vw); /* page headline */
   --display-l: min(clamp(2.5rem, 12vw, 4rem), 13vw);      /* the match's name */
-  --display-m: min(clamp(1.875rem, 8.4vw, 2.75rem), 10vw); /* section titles */
+  --display-m: min(clamp(1.625rem, 7.4vw, 2.375rem), 9vw);  /* section titles */
   --display-s: min(1.375rem, 7vw);                         /* sub-titles, facts */
   --display-xs: 1rem;                                      /* field labels, buttons */
 
@@ -165,6 +165,11 @@ body.no-sky .sky { display: none; }
 .sky h1 { color: var(--apricot-500); margin-top: var(--s5); max-width: 12ch; line-height: 1.4; }
 .sky .lede { margin-top: var(--s4); max-width: 34ch; font-size: var(--body-l); color: var(--cream-500); }
 .sky .lede:empty { display: none; }
+.sky-actions { margin-top: var(--s4); }
+.sky-actions:empty { display: none; }
+.sky .link-btn { color: var(--cream-500); text-decoration-color: var(--apricot-500); }
+.sky .link-btn:hover { color: var(--apricot-500); }
+.sky .link-btn:focus-visible { outline-color: var(--apricot-500); }
 
 /* Hand-drawn loop in the corner of the header */
 .sky .loop {
@@ -252,7 +257,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
     border-left: 2px solid var(--midnight); margin-left: var(--s10); padding-left: var(--s10);
   }
   .checkin.split .checkin-count { max-width: 280px; }
-  .checkin.split .block-head h2 { font-size: 2.25rem; }
+  .checkin.split .block-head h2 { font-size: 2rem; }
 }
 
 /* ---- Form ---------------------------------------------------------------- */
