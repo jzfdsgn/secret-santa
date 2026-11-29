@@ -53,6 +53,7 @@
   // ---- Sign in / create passcode -----------------------------------------
 
   function renderGate(isNew) {
+    UI.setProgress(0, 0);
     app.innerHTML =
       '<form class="block gate" id="gate">' +
         '<div class="block-head"><h2>' + (isNew ? 'Create your passcode' : 'Welcome back, Santa') + '</h2>' +
@@ -100,6 +101,7 @@
   }
 
   function render() {
+    UI.setProgress(state.participants.filter(function (p) { return p.submittedAt; }).length, state.participants.length);
     app.innerHTML = statusHTML() + peopleHTML() + exclusionsHTML() + eventFormHTML() + pairingsHTML() + dangerHTML();
     bind();
   }
@@ -121,7 +123,7 @@
       tone = 'pine'; title = 'Names have been drawn!';
       sub = 'Drawn ' + UI.formatDate(d.drawnAt) + '. Everyone can see their match on their link.';
     } else if (waiting.length) {
-      tone = 'apricot'; big = done + '<small>/' + ps.length + '</small>'; title = 'elves are in';
+      tone = 'apricot'; big = done + '<span>/' + ps.length + '</span>'; title = 'elves are in';
       sub = 'Waiting on ' + waiting.map(function (p) { return p.listName; }).join(', ') + '. Names get drawn automatically when the last one submits.';
     } else {
       tone = 'pine'; title = 'Everyone’s in!'; sub = 'Names will be drawn automatically, or you can draw now.';
@@ -201,11 +203,7 @@
     var ev = state.event;
     return '<form class="block band band-cream" id="event"><div class="block-head"><h2>Gift exchange details</h2>' +
       '<p>Shown on everyone’s page.</p></div>' +
-      '<div class="grid-2">' +
-        '<div class="field"><label for="ev-budget">Budget</label><input type="text" id="ev-budget" value="' + esc(ev.budget) + '" placeholder="$40"></div>' +
-        '<div class="field"><label for="ev-date">Exchange date</label><input type="date" id="ev-date" value="' + esc(ev.date) + '"></div>' +
-      '</div>' +
-      '<div class="field"><label for="ev-location">Where</label><input type="text" id="ev-location" value="' + esc(ev.location) + '" placeholder="Grandma’s house"></div>' +
+      '<div class="field"><label for="ev-budget">Budget</label><input type="text" id="ev-budget" value="' + esc(ev.budget) + '" placeholder="$40"></div>' +
       '<div class="field"><label for="ev-note">Note to everyone</label><textarea id="ev-note" rows="1" placeholder="Wrap it fancy!">' + esc(ev.note) + '</textarea></div>' +
       '<button class="btn small">Save details</button></form>';
   }
@@ -314,7 +312,7 @@
       var btn = this.querySelector('button'); busy(btn, true);
       try {
         await act('admin.saveEvent', { event: {
-          budget: q('ev-budget').value, date: q('ev-date').value, location: q('ev-location').value, note: q('ev-note').value
+          budget: q('ev-budget').value, note: q('ev-note').value
         } });
         render(); FX.toast('Details saved', 'save');
       } catch (err) { busy(btn, false); }

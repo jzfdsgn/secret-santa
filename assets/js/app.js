@@ -56,6 +56,7 @@
   }
 
   function render() {
+    UI.setProgress(view.progress.submitted, view.progress.total);
     if (editing || view.stage === 'form') return renderForm();
     if (view.stage === 'waiting') return renderWaiting();
     return renderMatched();
@@ -70,14 +71,13 @@
     else setHeader('Hi ' + firstName(view) + '!', 'Tell your Secret Santa what makes you merry. It only takes a few minutes.');
 
     var html = '<form id="form" novalidate>';
-    var open = false, num = 0;
+    var open = false;
     window.SANTA_FIELDS.forEach(function (f) {
       if (f.section) {
         if (open) html += '</div>';
-        num++;
         // The optional "bonus" section sits on a cream band to set it apart.
-        html += '<div class="form-section' + (f.note ? ' band band-cream' : '') + '"><header><span class="num">0' + num + '</span>' +
-          '<div><h2>' + esc(f.section) + '</h2>' + (f.note ? '<p>' + esc(f.note) + '</p>' : '') + '</div></header>';
+        html += '<div class="form-section' + (f.note ? ' band band-cream' : '') + '"><header>' +
+          '<h2>' + esc(f.section) + '</h2>' + (f.note ? '<p>' + esc(f.note) + '</p>' : '') + '</header>';
         open = true;
         return;
       }
@@ -185,16 +185,19 @@
     if (view.reshuffling) {
       setHeader('Making room at the table', 'The organizer is reshuffling names. Check back soon!');
     } else {
-      setHeader("You're on the list!", 'Names get drawn the moment everyone is in.');
+      setHeader("You're on the list!", 'Names get drawn and paired up when everyone finishes.');
     }
+    var details = UI.eventInnerHTML(view.event);
     app.innerHTML =
-      '<section class="block">' +
-        '<div class="count">' + p.submitted + '<small>/' + p.total + '</small></div>' +
-        '<p class="lead">elves have checked in. ' + (left === 0 && view.reshuffling
-          ? 'The new draw is on its way. '
-          : '') + '<strong>Bookmark this page.</strong> Your match will show up right here.</p>' +
-      '</section>' +
-      UI.eventHTML(view.event) + mineHTML();
+      '<section class="block band band-cream checkin' + (details ? ' split' : '') + '">' +
+        '<div class="checkin-count">' +
+          '<div class="count">' + p.submitted + '<span>/' + p.total + '</span></div>' +
+          '<p class="count-label">elves have checked in</p>' +
+          '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
+          'Bookmark this page. Your match will show up right here.</p>' +
+        '</div>' +
+        (details ? '<div class="checkin-details">' + details + '</div>' : '') +
+      '</section>' + mineHTML();
     bindEdit();
   }
 

@@ -76,7 +76,7 @@ Field labels are draft wording that we'll tune with the style guide.
 
 ### 4.2 Waiting view (submitted, not all in yet)
 - Progress shown without names, e.g. "12 of 18 elves have checked in," with a playful progress bar.
-- Event details (budget, date, location, note).
+- Event details (budget and a note).
 - Their own answers, with an Edit button.
 
 ### 4.3 Reveal (after the draw)
@@ -95,7 +95,7 @@ Field labels are draft wording that we'll tune with the style guide.
 - **Setup**
   - Enter or edit the participant list (names). This creates the tokens.
   - Enter exclusion pairs (couples or households) by picking two names.
-  - Event details: budget, exchange date, location and a free-text note.
+  - Event details: budget and a free-text note (shown like a pull quote).
 - **Tracking**
   - A list of every participant showing submitted ✓ or pending, with a **Copy link** button. The list is searchable, since there are 15–20 people.
   - The organizer can see everyone's *answers*, which is harmless. The page never shows *who drew whom* unless the organizer asks.
@@ -122,9 +122,9 @@ Field labels are draft wording that we'll tune with the style guide.
 
 ### 7.1 Visual system (expanded from the Paper style tiles and moodboard)
 
-**Direction.** A bold, editorial poster. Big condensed headlines, full-width color bands instead of cards, a few hand-drawn squiggles, and a scrolling ticker. Grouping comes from type, spacing and color, not boxes. Icons are rare: only "more", "close" and an arrow. No custom illustrations.
+**Direction.** A bold, editorial poster. Big condensed headlines, full-width color bands instead of cards, a few hand-drawn squiggles, and a full-width striped progress strip under the header. Grouping comes from type, spacing and color, not boxes. Icons are rare: only "more", "close" and an arrow. No custom illustrations.
 
-**Fonts** (Google Fonts): **Boldonse** for headlines, labels, buttons and the ticker. **Inter** for body text, answers and inputs. Boldonse has tall built-in spacing, so line heights are set explicitly (about 1.14 for headlines, 1.2 for section titles).
+**Fonts** (Google Fonts): **Boldonse** for headlines, labels, buttons and the big check-in count. **Inter** for body text, answers and inputs. Boldonse has tall built-in spacing, so line heights are set explicitly (about 1.14 for headlines, 1.2 for section titles).
 
 **Colors.** The style-tile swatches are the 500s. Lighter and darker steps were generated from each one (in `assets/css/styles.css`).
 

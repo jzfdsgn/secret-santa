@@ -170,20 +170,21 @@ b, strong { font-weight: 600; }
   .sky .loop { width: 300px; right: 4%; bottom: -10px; }
 }
 
-/* ---- Ticker (scrolling banner under the header) -------------------------- */
+/* ---- Progress strip (full width, under the header) ----------------------
+   Green candy stripes fill up as people check in; the pale slate is what's left. */
 
-.ticker {
-  background: var(--cranberry-500); color: var(--cream-500);
-  overflow: hidden; white-space: nowrap;
-  border-block: 2px solid var(--midnight);
+.progress {
+  position: relative; height: 20px;
+  background: var(--slate-200);
+  border-bottom: 2px solid var(--midnight);
 }
-.ticker-track { display: inline-flex; animation: ticker 40s linear infinite; }
-.ticker-track span {
-  display: inline-flex; align-items: center; gap: 18px; padding: 12px 9px 9px;
-  font: 400 18px/1 var(--font-display); text-transform: uppercase;
+.progress[hidden] { display: none; }
+.progress > span {
+  position: absolute; inset: 0 auto 0 0; width: 0;
+  background: repeating-linear-gradient(-45deg, var(--pine-500) 0 10px, var(--pine-300) 10px 20px);
 }
-.ticker-track svg { width: 14px; height: 14px; flex: none; margin-top: -3px; color: var(--apricot-500); }
-@keyframes ticker { to { transform: translateX(-50%); } }
+/* A midnight edge where the fill stops (only while partly full) */
+.progress.partial > span { border-right: 2px solid var(--midnight); }
 
 /* ---- Page layout --------------------------------------------------------- */
 
@@ -219,29 +220,38 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
 
 /* ---- Event details ------------------------------------------------------- */
 
-.facts { display: grid; gap: var(--s5); }
-@media (min-width: 560px) { .facts { grid-template-columns: repeat(3, 1fr); gap: var(--s6); } }
-.fact .kicker { color: var(--cranberry-600); }
 .band-cream .block-head h2 { font-size: var(--display-m); }
+.fact .kicker { color: var(--cranberry-600); }
 .fact .value {
   font: 400 28px/1.25 var(--font-display); margin-top: var(--s1);
   overflow-wrap: break-word;
 }
+/* The organizer's note, styled like a pull quote */
 .event-note {
-  margin-top: var(--s8); padding-top: var(--s5); border-top: 2px solid var(--midnight);
-  font-size: var(--body-l); white-space: pre-wrap;
+  margin: var(--s8) 0 0; padding-left: var(--s3);
+  border-left: 2px solid var(--cranberry-600);
+  font-size: var(--body-l); line-height: 1.5; white-space: pre-wrap;
+}
+.block-head + .event-note { margin-top: 0; }
+
+/* Waiting page: the count and the details share one cream band.
+   Stacked on phones, side by side on wider screens. */
+.checkin.split { display: grid; gap: var(--s12); }
+@media (min-width: 720px) {
+  .checkin.split { grid-template-columns: auto 1fr; gap: var(--s12); align-items: start; }
+  .checkin.split .checkin-count { max-width: 280px; }
+  .checkin.split .block-head h2 { font-size: 36px; }
 }
 
 /* ---- Form ---------------------------------------------------------------- */
 
 .form-section { padding-block: var(--s10) var(--s4); }
 .form-section:first-child { padding-top: var(--s12); }
-.form-section > header { display: flex; gap: var(--s4); align-items: baseline; margin-bottom: var(--s8); }
-.form-section > header .num { font: 400 var(--display-xs)/1 var(--font-display); color: var(--cranberry-500); flex: none; transform: translateY(-2px); }
+.form-section > header { margin-bottom: var(--s10); }
 .form-section > header p { color: var(--text-muted); margin-top: var(--s2); }
 .form-section.band { padding-bottom: var(--s8); margin-top: var(--s8); }
 
-.field { margin-bottom: var(--s8); }
+.field { margin-bottom: var(--s10); }
 .field label {
   display: block; font: 400 var(--display-xs)/1.3 var(--font-display);
 }
@@ -328,14 +338,16 @@ input:focus, textarea:focus, select:focus {
 /* ---- Waiting: count ----------------------------------------------------- */
 
 .count {
-  font: 400 clamp(64px, 22vw, 128px)/1.1 var(--font-display); letter-spacing: -0.03em;
+  font: 400 64px/1.3 var(--font-display); letter-spacing: -0.04em;
   color: var(--midnight);
 }
-.count + .lead { margin-top: var(--s2); max-width: 32ch; }
-.lead strong { font-weight: 700; }
+@media (min-width: 720px) { .count { font-size: 80px; } }
 /* The "/9" part: a quieter slate */
-.count small { font-size: 0.45em; color: var(--slate-600); letter-spacing: 0; margin-left: 4px; }
-.band .count small { color: var(--slate-700); }
+.count span { color: var(--slate-600); letter-spacing: 0; }
+.band .count span { color: var(--slate-700); }
+.count-label { font: 400 14px/1.5 var(--font-display); color: var(--slate-600); margin-top: var(--s1); }
+.band .count-label { color: var(--slate-700); }
+.checkin .lead { margin-top: var(--s4); font-size: var(--body-l); font-weight: 500; line-height: 1.5; max-width: 32ch; }
 /* ---- Answers (label / value rows, no boxes) ------------------------------ */
 
 .answers { display: grid; }
@@ -347,7 +359,8 @@ input:focus, textarea:focus, select:focus {
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .answers.thin .answer { border-top-width: 1px; border-color: var(--slate-300); padding: var(--s3) 0; }
-.answers.thin .answer:last-child { border-bottom-width: 1px; }
+.answers.thin .answer:first-child { border-top: 0; }
+.answers.thin .answer:last-child { border-bottom: 0; }
 .answers.thin .value { font-size: var(--body-m); }
 
 /* ---- Reveal -------------------------------------------------------------- */
@@ -449,7 +462,7 @@ dialog .row { margin-top: var(--s8); justify-content: flex-end; }
 
 .gate { max-width: 440px; }
 
-.status .count { font-size: clamp(56px, 18vw, 104px); color: var(--midnight); }
+.status .count { color: var(--midnight); }
 .status .count + .lead { margin-top: var(--s2); }
 .status h2 { margin-top: var(--s2); }
 .status p { margin-top: var(--s3); max-width: 52ch; }

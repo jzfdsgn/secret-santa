@@ -34,20 +34,31 @@
     }).join('') + '</div>';
   }
 
-  /** Event details as a cream band. Returns '' if nothing is set. */
+  /** Event details (heading, budget, note) without a wrapper. Returns '' if nothing is set. */
+  function eventInnerHTML(ev) {
+    if (!ev || (!ev.budget && !ev.note)) return '';
+    return '<div class="block-head"><h2>The details</h2></div>' +
+      (ev.budget ? '<div class="fact"><div class="kicker">Budget</div><div class="value">' + esc(ev.budget) + '</div></div>' : '') +
+      (ev.note ? '<blockquote class="event-note">' + esc(ev.note) + '</blockquote>' : '');
+  }
+
+  /** Event details as their own cream band. */
   function eventHTML(ev) {
-    if (!ev) return '';
-    var parts = [];
-    if (ev.budget) parts.push(['Budget', ev.budget]);
-    if (ev.date) parts.push(['Gift exchange', formatDate(ev.date)]);
-    if (ev.location) parts.push(['Where', ev.location]);
-    if (!parts.length && !ev.note) return '';
-    return '<section class="block band band-cream"><div class="block-head"><h2>The details</h2></div>' +
-      (parts.length ? '<div class="facts">' + parts.map(function (p) {
-        return '<div class="fact"><div class="kicker">' + esc(p[0]) + '</div><div class="value">' + esc(p[1]) + '</div></div>';
-      }).join('') + '</div>' : '') +
-      (ev.note ? '<p class="event-note">' + esc(ev.note) + '</p>' : '') +
-      '</section>';
+    var inner = eventInnerHTML(ev);
+    return inner ? '<section class="block band band-cream">' + inner + '</section>' : '';
+  }
+
+  /** Fill the full-width progress strip under the header (hidden when there's no one yet). */
+  function setProgress(done, total) {
+    var bar = document.getElementById('progress');
+    if (!bar) return;
+    bar.hidden = !total;
+    if (!total) return;
+    bar.setAttribute('aria-valuemax', total);
+    bar.setAttribute('aria-valuenow', done);
+    bar.setAttribute('aria-valuetext', done + ' of ' + total + ' elves checked in');
+    bar.classList.toggle('partial', done > 0 && done < total);
+    bar.firstElementChild.style.width = (done / total * 100) + '%';
   }
 
   /** A full-width notice band: title + text, optional extra HTML. */
@@ -87,7 +98,7 @@
   }
 
   window.SantaUI = {
-    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML, noticeHTML: noticeHTML,
+    esc: esc, icon: icon, formatDate: formatDate, answersHTML: answersHTML, eventHTML: eventHTML, eventInnerHTML: eventInnerHTML, setProgress: setProgress, noticeHTML: noticeHTML,
     loadingHTML: loadingHTML, loadingLine: loadingLine, confirmDialog: confirmDialog
   };
 })();
