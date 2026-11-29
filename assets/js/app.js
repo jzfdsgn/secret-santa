@@ -91,8 +91,8 @@
     var isEdit = !!token;
     var values = view.me || {};
     if (isEdit) setHeader('Update your list', 'Your Secret Santa always sees your latest answers.');
-    else if (view.drawn) setHeader('Ho ho hello!', 'Names were already drawn, but there’s still room. Fill this out and the organizer will fit you in.');
-    else setHeader('Ho ho hello!', 'Tell your Secret Santa what makes you merry. It only takes a few minutes.');
+    else if (view.drawn) setHeader('Save your Santa from socks', 'Names were already drawn, but there’s still room. Fill this out and the organizer will squeeze you in.');
+    else setHeader('Save your Santa from socks', 'A few quick answers stand between you and another mystery candle. Takes about five minutes.');
 
     var html = '<form id="form" novalidate>';
     var open = false;

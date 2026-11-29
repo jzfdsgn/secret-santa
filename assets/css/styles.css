@@ -237,9 +237,15 @@ main { max-width: 640px; margin: 0 auto; padding: 0 var(--gutter) var(--s12); }
 
 /* Waiting page: the count and the details share one cream band.
    Stacked on phones, side by side on wider screens. */
-.checkin.split { display: grid; gap: var(--s12); }
+.checkin.split { display: grid; }
+/* A 2px rule between the two halves: across on phones, down the middle on wider screens */
+.checkin.split .checkin-details { border-top: 2px solid var(--midnight); margin-top: var(--s10); padding-top: var(--s10); }
 @media (min-width: 720px) {
-  .checkin.split { grid-template-columns: auto 1fr; gap: var(--s12); align-items: start; }
+  .checkin.split { grid-template-columns: auto 1fr; align-items: stretch; }
+  .checkin.split .checkin-details {
+    border-top: 0; margin-top: 0; padding-top: 0;
+    border-left: 2px solid var(--midnight); margin-left: var(--s10); padding-left: var(--s10);
+  }
   .checkin.split .checkin-count { max-width: 280px; }
   .checkin.split .block-head h2 { font-size: 36px; }
 }
