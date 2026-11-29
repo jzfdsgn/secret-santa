@@ -214,24 +214,27 @@
   // ---- Waiting -------------------------------------------------------------
 
   function notMeHTML() {
-    return '<button class="link-btn" id="not-me">Not ' + esc(firstName(view)) + '? Sign up</button>';
+    return '<button class="link-btn" id="not-me">Not ' + esc((view.me && view.me.displayName) || firstName(view)) + '? Sign up</button>';
   }
 
   /** Your answers. With linkAbove, the private link is already shown higher up, so only "Not you?" stays here. */
-  function mineHTML(linkAbove) {
+  /**
+   * Your answers, plus (optionally) the private-link section after them.
+   * opts.link: show the private-link section; opts.notMe: include "Not you?" in it.
+   */
+  function mineHTML(opts) {
+    opts = opts || { link: true, notMe: true };
     return '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' +
       UI.answersHTML(view.me, { thin: true }) +
-      (linkAbove
-        ? '<div class="row" style="margin-top:24px"><button class="btn secondary small" id="edit">Edit my answers</button>' +
-          '<span class="spacer"></span>' + notMeHTML() + '</div></section>'
-        : '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' + privateLinkHTML());
+      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' +
+      (opts.link ? privateLinkHTML(opts.notMe) : '');
   }
 
-  function privateLinkHTML() {
+  function privateLinkHTML(notMe) {
     return '<section class="block private-link"><h3>Your private link</h3>' +
         '<p class="muted">This phone remembers you. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
         '<div class="row"><button class="btn secondary small" id="copy-mine">Copy my link</button>' +
-        '<span class="spacer"></span>' + notMeHTML() + '</div>' +
+        (notMe ? '<span class="spacer"></span>' + notMeHTML() : '') + '</div>' +
       '</section>';
   }
 
@@ -253,7 +256,9 @@
     if (view.reshuffling) {
       setHeader('Making room at the table', 'The organizer is reshuffling names. Check back soon!');
     } else {
-      setHeader("You're on the list!", 'Names get drawn and paired up when everyone finishes.');
+      // Say who this page belongs to right away, in case a phone or tablet is shared.
+      setHeader('You’re on the list, ' + ((view.me && view.me.displayName) || 'elf') + '!',
+        'Names get drawn and paired up when everyone finishes. Need to tweak something? Edit your answers below.');
     }
     var details = UI.eventInnerHTML(view.event);
     app.innerHTML =
@@ -265,14 +270,17 @@
               '<p class="count-label">' + (p.submitted === 1 ? 'elf has' : 'elves have') + ' checked in</p>' +
               '<p class="lead">' + (left === 0 && view.reshuffling ? 'The new draw is on its way. ' : '') +
               'Bookmark this page. Your match will show up right here.</p>' +
+              '<div class="row checkin-actions">' + notMeHTML() + '</div>' +
             '</div>'
           // Open sign-up (no total to count toward): lead with saving the private link instead.
           : '<div class="checkin-count bookmark"><div class="block-head"><h2>Bookmark this page</h2></div>' +
               '<p class="lead">Your match will show up right here. To check from another device, save this link. It’s just for you, so don’t share it.</p>' +
-              '<button class="btn secondary small" id="copy-mine">Copy my link</button>' +
+              '<div class="row checkin-actions"><button class="btn secondary small" id="copy-mine">Copy my link</button>' +
+                notMeHTML() + '</div>' +
             '</div>') +
         (details ? '<div class="checkin-details">' + details + '</div>' : '') +
-      '</section>' + mineHTML(!p.total);
+      // "Not you?" now lives up top, so it's left out of the sections below.
+      '</section>' + mineHTML({ link: !!p.total, notMe: false });
     bindEdit();
   }
 

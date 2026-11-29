@@ -365,6 +365,8 @@ input:focus, textarea:focus, select:focus {
 .count-label { font: 400 0.875rem/1.5 var(--font-display); color: var(--slate-600); margin-top: var(--s1); }
 .band .count-label { color: var(--slate-700); }
 .checkin .bookmark .lead { margin: 0 0 var(--s6); font-weight: 400; }
+.checkin-actions { margin-top: var(--s5); gap: var(--s5); }
+.checkin .bookmark .checkin-actions { margin-top: 0; }
 .checkin .lead { margin-top: var(--s4); font-size: var(--body-l); font-weight: 500; line-height: 1.5; max-width: 32ch; }
 /* ---- Answers (label / value rows, no boxes) ------------------------------ */
 
