@@ -228,10 +228,13 @@
    */
   function mineHTML(opts) {
     opts = opts || { link: true, notMe: true };
-    return '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' +
-      UI.answersHTML(view.me, { thin: true }) +
-      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button></section>' +
-      (opts.link ? privateLinkHTML(opts.notMe) : '');
+    var body = UI.answersHTML(view.me, { thin: true }) +
+      '<button class="btn secondary small" id="edit" style="margin-top:24px">Edit my answers</button>';
+    // On the reveal page your own answers matter less, so they fold away behind a tap.
+    var section = opts.collapsed
+      ? '<details class="block mine"><summary><h2>Your answers</h2><span class="chev" aria-hidden="true"></span></summary>' + body + '</details>'
+      : '<section class="block"><div class="block-head"><h2>Your answers</h2></div>' + body + '</section>';
+    return section + (opts.link ? privateLinkHTML(opts.notMe) : '');
   }
 
   function privateLinkHTML(notMe) {
@@ -360,10 +363,11 @@
 
   function showAfter(animate) {
     document.getElementById('after').innerHTML =
-      '<section class="block"><div class="block-head"><h2>' + esc(view.match.displayName) + '’s wishlist clues</h2></div>' +
+      // No title here: the match's name sits right above in the green band.
+      '<section class="block wishlist" aria-label="' + esc(view.match.displayName) + '’s wishlist clues">' +
         UI.answersHTML(view.match, { skipName: true, thin: true, animate: animate }) + '</section>' +
       UI.eventHTML(view.event) +
-      mineHTML();
+      mineHTML({ link: true, notMe: true, collapsed: true });
     document.getElementById('replay').onclick = function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       renderMatched(true);

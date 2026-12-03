@@ -389,6 +389,24 @@ input:focus, textarea:focus, select:focus {
 .answers.thin .answer:last-child { border-bottom: 0; }
 .answers.thin .value { font-size: var(--body-m); }
 
+/* ---- "Your answers" folded away (reveal page) ------------------------------ */
+
+details.mine > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+details.mine > summary::-webkit-details-marker { display: none; }
+details.mine > summary:focus-visible { outline: 3px solid var(--cranberry-500); outline-offset: 4px; border-radius: 4px; }
+details.mine[open] > summary { margin-bottom: var(--s6); }
+/* A chevron drawn with two borders: points down when closed, up when open */
+details.mine .chev {
+  flex: none; width: 14px; height: 14px; margin: -6px 6px 0 0;
+  border-right: 3px solid var(--midnight); border-bottom: 3px solid var(--midnight);
+  transform: rotate(45deg); transition: transform .2s ease;
+}
+details.mine[open] .chev { transform: rotate(225deg); margin-top: 6px; }
+.wishlist { padding-top: var(--s8); }
+
 /* ---- Reveal -------------------------------------------------------------- */
 
 .reveal { text-align: center; }
