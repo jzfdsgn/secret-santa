@@ -360,9 +360,9 @@
 
   function showAfter(animate) {
     document.getElementById('after').innerHTML =
-      UI.eventHTML(view.event) +
       '<section class="block"><div class="block-head"><h2>' + esc(view.match.displayName) + '’s wishlist clues</h2></div>' +
         UI.answersHTML(view.match, { skipName: true, thin: true, animate: animate }) + '</section>' +
+      UI.eventHTML(view.event) +
       mineHTML();
     document.getElementById('replay').onclick = function () {
       window.scrollTo({ top: 0, behavior: 'smooth' });
